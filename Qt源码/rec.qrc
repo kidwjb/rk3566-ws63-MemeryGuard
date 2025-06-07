@@ -1,0 +1,31 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/chaiquan.png</file>
+        <file>icons/tianqi.png</file>
+        <file>icons/R-C.jpg</file>
+        <file>ui.qss</file>
+        <file>icons/radioButton_checked.png</file>
+        <file>icons/radioButton_unchecked.png</file>
+        <file>icons/checked.png</file>
+        <file>icons/family.jpg</file>
+        <file>icons/fam_icon.png</file>
+        <file>icons/play.png</file>
+        <file>icons/overcast.png</file>
+        <file>icons/rain.png</file>
+        <file>icons/sun.png</file>
+        <file>icons/enviroment.png</file>
+        <file>icons/wendu.png</file>
+        <file>icons/radar.png</file>
+        <file>icons/air.png</file>
+        <file>icons/aixin.png</file>
+        <file>icons/shidu.png</file>
+        <file>icons/memory.png</file>
+        <file>icons/memory_2.png</file>
+        <file>icons/finishBackground.jpg</file>
+        <file>icons/trophy.png</file>
+        <file>icons/object.png</file>
+        <file>icons/bottle.png</file>
+        <file>icons/IDCard.png</file>
+        <file>icons/pocket.png</file>
+    </qresource>
+</RCC>
