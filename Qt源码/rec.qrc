@@ -27,5 +27,32 @@
         <file>icons/bottle.png</file>
         <file>icons/IDCard.png</file>
         <file>icons/pocket.png</file>
+        <file>pics/dailyArea.jpg</file>
+        <file>pics/egg.jpg</file>
+        <file>pics/fruilt.jpg</file>
+        <file>pics/meat.jpg</file>
+        <file>pics/milk.png</file>
+        <file>pics/toothpaste.jpg</file>
+        <file>pics/tissue.jpg</file>
+        <file>pics/yoghourt.jpg</file>
+        <file>pics/apple.jpg</file>
+        <file>pics/banana.jpg</file>
+        <file>pics/orange.jpg</file>
+        <file>pics/ribs.png</file>
+        <file>pics/duck.png</file>
+        <file>pics/chicken.jpg</file>
+        <file>pics/battery.jpg</file>
+        <file>pics/cup.jpg</file>
+        <file>pics/watermelon.jpg</file>
+        <file>pics/peach.jpg</file>
+        <file>pics/bread.jpg</file>
+        <file>pics/oil.jpg</file>
+        <file>pics/soy.jpg</file>
+        <file>pics/vinegar.png</file>
+        <file>pics/entry.jpg</file>
+        <file>pics/pack.jpg</file>
+        <file>icons/shoppingCart.png</file>
+        <file>pics/checkstand.png</file>
+        <file>icons/check.png</file>
     </qresource>
 </RCC>

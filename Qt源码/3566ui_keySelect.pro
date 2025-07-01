@@ -17,12 +17,14 @@ DEFINES += QT_DEPRECATED_WARNINGS
 
 SOURCES += \
     game.cpp \
+    gpio.cpp \
     main.cpp \
     marqueewidget.cpp \
     widget.cpp
 
 HEADERS += \
     game.h \
+    gpio.h \
     marqueewidget.h \
     widget.h
 

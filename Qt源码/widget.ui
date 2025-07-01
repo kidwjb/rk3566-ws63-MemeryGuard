@@ -106,7 +106,7 @@
         <property name="font">
          <font>
           <family>微软雅黑</family>
-          <pointsize>20</pointsize>
+          <pointsize>25</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -453,9 +453,9 @@
     <property name="geometry">
      <rect>
       <x>1510</x>
-      <y>220</y>
+      <y>200</y>
       <width>681</width>
-      <height>501</height>
+      <height>531</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -476,33 +476,6 @@
     <property name="frameShadow">
      <enum>QFrame::Raised</enum>
     </property>
-    <widget class="QPushButton" name="pushButton">
-     <property name="geometry">
-      <rect>
-       <x>20</x>
-       <y>430</y>
-       <width>161</width>
-       <height>51</height>
-      </rect>
-     </property>
-     <property name="font">
-      <font>
-       <family>微软雅黑</family>
-       <pointsize>11</pointsize>
-       <weight>75</weight>
-       <bold>true</bold>
-      </font>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">border-radius: 20px;
-background-color:rgb(233, 197, 255);
-color: rgb(170, 0, 255);
-</string>
-     </property>
-     <property name="text">
-      <string>播放视频-&gt;</string>
-     </property>
-    </widget>
     <widget class="QFrame" name="frame_3">
      <property name="geometry">
       <rect>
@@ -575,7 +548,7 @@ border-image: url(:/icons/fam_icon.png);</string>
         <property name="font">
          <font>
           <family>微软雅黑</family>
-          <pointsize>20</pointsize>
+          <pointsize>25</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -586,6 +559,33 @@ border-image: url(:/icons/fam_icon.png);</string>
        </widget>
       </item>
      </layout>
+    </widget>
+    <widget class="QPushButton" name="pushButton">
+     <property name="geometry">
+      <rect>
+       <x>30</x>
+       <y>440</y>
+       <width>311</width>
+       <height>81</height>
+      </rect>
+     </property>
+     <property name="font">
+      <font>
+       <family>微软雅黑</family>
+       <pointsize>20</pointsize>
+       <weight>75</weight>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">border-radius: 20px;
+background-color:rgb(233, 197, 255);
+color: rgb(170, 0, 255);
+</string>
+     </property>
+     <property name="text">
+      <string>播放视频-&gt;</string>
+     </property>
     </widget>
    </widget>
    <widget class="QWidget" name="widget_2" native="true">
@@ -617,7 +617,7 @@ border-image: url(:/icons/fam_icon.png);</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>40</pointsize>
+       <pointsize>50</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -635,9 +635,9 @@ border-image: url(:/icons/fam_icon.png);</string>
     <widget class="QWidget" name="layoutWidget">
      <property name="geometry">
       <rect>
-       <x>1800</x>
+       <x>1480</x>
        <y>0</y>
-       <width>451</width>
+       <width>771</width>
        <height>161</height>
       </rect>
      </property>
@@ -648,14 +648,14 @@ border-image: url(:/icons/fam_icon.png);</string>
          <widget class="QWidget" name="tianqi_icon" native="true">
           <property name="minimumSize">
            <size>
-            <width>60</width>
-            <height>60</height>
+            <width>80</width>
+            <height>80</height>
            </size>
           </property>
           <property name="maximumSize">
            <size>
-            <width>60</width>
-            <height>60</height>
+            <width>80</width>
+            <height>80</height>
            </size>
           </property>
           <property name="styleSheet">
@@ -669,7 +669,7 @@ border-image: url(:/icons/fam_icon.png);</string>
           <property name="font">
            <font>
             <family>SimSun</family>
-            <pointsize>20</pointsize>
+            <pointsize>25</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -678,7 +678,7 @@ border-image: url(:/icons/fam_icon.png);</string>
            <string notr="true"/>
           </property>
           <property name="text">
-           <string>大雨</string>
+           <string/>
           </property>
           <property name="alignment">
            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
@@ -692,7 +692,7 @@ border-image: url(:/icons/fam_icon.png);</string>
         <property name="font">
          <font>
           <family>微软雅黑</family>
-          <pointsize>15</pointsize>
+          <pointsize>20</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -738,10 +738,10 @@ border-image: url(:/icons/fam_icon.png);</string>
     <widget class="QWidget" name="wendu" native="true">
      <property name="geometry">
       <rect>
-       <x>20</x>
-       <y>150</y>
-       <width>361</width>
-       <height>121</height>
+       <x>10</x>
+       <y>100</y>
+       <width>391</width>
+       <height>201</height>
       </rect>
      </property>
      <property name="styleSheet">
@@ -759,7 +759,7 @@ border-image: url(:/icons/fam_icon.png);</string>
         <x>21</x>
         <y>0</y>
         <width>331</width>
-        <height>42</height>
+        <height>71</height>
        </rect>
       </property>
       <layout class="QHBoxLayout" name="horizontalLayout_7">
@@ -767,14 +767,14 @@ border-image: url(:/icons/fam_icon.png);</string>
         <widget class="QFrame" name="frame_7">
          <property name="minimumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="styleSheet">
@@ -793,7 +793,7 @@ border-image: url(:/icons/fam_icon.png);</string>
          <property name="font">
           <font>
            <family>微软雅黑</family>
-           <pointsize>15</pointsize>
+           <pointsize>20</pointsize>
            <weight>75</weight>
            <bold>true</bold>
           </font>
@@ -807,14 +807,14 @@ border-image: url(:/icons/fam_icon.png);</string>
         <widget class="QFrame" name="frame_11">
          <property name="minimumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="styleSheet">
@@ -833,7 +833,7 @@ border-image: url(:/icons/fam_icon.png);</string>
          <property name="font">
           <font>
            <family>微软雅黑</family>
-           <pointsize>15</pointsize>
+           <pointsize>20</pointsize>
            <weight>75</weight>
            <bold>true</bold>
           </font>
@@ -848,13 +848,13 @@ border-image: url(:/icons/fam_icon.png);</string>
      <widget class="QWidget" name="layoutWidget">
       <property name="geometry">
        <rect>
-        <x>31</x>
-        <y>60</y>
-        <width>321</width>
-        <height>40</height>
+        <x>20</x>
+        <y>79</y>
+        <width>341</width>
+        <height>101</height>
        </rect>
       </property>
-      <layout class="QHBoxLayout" name="horizontalLayout_9">
+      <layout class="QHBoxLayout" name="horizontalLayout_8">
        <item>
         <layout class="QHBoxLayout" name="horizontalLayout">
          <item>
@@ -866,7 +866,7 @@ border-image: url(:/icons/fam_icon.png);</string>
             </font>
            </property>
            <property name="text">
-            <string>20</string>
+            <string/>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -889,37 +889,20 @@ border-image: url(:/icons/fam_icon.png);</string>
         </layout>
        </item>
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_8">
-         <item>
-          <widget class="QLabel" name="label_14">
-           <property name="font">
-            <font>
-             <family>微软雅黑</family>
-             <pointsize>20</pointsize>
-            </font>
-           </property>
-           <property name="text">
-            <string>10</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="label_15">
-           <property name="font">
-            <font>
-             <family>微软雅黑</family>
-             <pointsize>20</pointsize>
-            </font>
-           </property>
-           <property name="text">
-            <string>%</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
+        <widget class="QLabel" name="label_14">
+         <property name="font">
+          <font>
+           <family>微软雅黑</family>
+           <pointsize>20</pointsize>
+          </font>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignCenter</set>
+         </property>
+        </widget>
        </item>
       </layout>
      </widget>
@@ -928,9 +911,9 @@ border-image: url(:/icons/fam_icon.png);</string>
      <property name="geometry">
       <rect>
        <x>420</x>
-       <y>150</y>
-       <width>431</width>
-       <height>121</height>
+       <y>100</y>
+       <width>591</width>
+       <height>201</height>
       </rect>
      </property>
      <property name="font">
@@ -950,10 +933,10 @@ border-image: url(:/icons/fam_icon.png);</string>
      <widget class="QWidget" name="layoutWidget">
       <property name="geometry">
        <rect>
-        <x>20</x>
+        <x>10</x>
         <y>0</y>
-        <width>241</width>
-        <height>42</height>
+        <width>391</width>
+        <height>71</height>
        </rect>
       </property>
       <layout class="QHBoxLayout" name="horizontalLayout_10">
@@ -961,14 +944,14 @@ border-image: url(:/icons/fam_icon.png);</string>
         <widget class="QFrame" name="frame_8">
          <property name="minimumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="styleSheet">
@@ -987,7 +970,7 @@ border-image: url(:/icons/fam_icon.png);</string>
          <property name="font">
           <font>
            <family>微软雅黑</family>
-           <pointsize>15</pointsize>
+           <pointsize>20</pointsize>
            <weight>75</weight>
            <bold>true</bold>
           </font>
@@ -1002,13 +985,13 @@ border-image: url(:/icons/fam_icon.png);</string>
      <widget class="QWidget" name="layoutWidget">
       <property name="geometry">
        <rect>
-        <x>20</x>
-        <y>50</y>
-        <width>241</width>
-        <height>61</height>
+        <x>0</x>
+        <y>80</y>
+        <width>591</width>
+        <height>111</height>
        </rect>
       </property>
-      <layout class="QHBoxLayout" name="horizontalLayout_12">
+      <layout class="QHBoxLayout" name="horizontalLayout_9">
        <item>
         <layout class="QVBoxLayout" name="verticalLayout_4" stretch="3,2">
          <item>
@@ -1016,10 +999,16 @@ border-image: url(:/icons/fam_icon.png);</string>
            <property name="font">
             <font>
              <family>微软雅黑</family>
+             <pointsize>18</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
             </font>
            </property>
            <property name="text">
             <string>体动特征</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
            </property>
           </widget>
          </item>
@@ -1028,6 +1017,7 @@ border-image: url(:/icons/fam_icon.png);</string>
            <property name="font">
             <font>
              <family>微软雅黑</family>
+             <pointsize>18</pointsize>
             </font>
            </property>
            <property name="text">
@@ -1044,10 +1034,16 @@ border-image: url(:/icons/fam_icon.png);</string>
            <property name="font">
             <font>
              <family>微软雅黑</family>
+             <pointsize>18</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
             </font>
            </property>
            <property name="text">
             <string>呼吸特征</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
            </property>
           </widget>
          </item>
@@ -1056,6 +1052,42 @@ border-image: url(:/icons/fam_icon.png);</string>
            <property name="font">
             <font>
              <family>微软雅黑</family>
+             <pointsize>18</pointsize>
+            </font>
+           </property>
+           <property name="text">
+            <string>0</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="verticalLayout_7" stretch="3,2">
+         <item>
+          <widget class="QLabel" name="label_30">
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>18</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>心率</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_32">
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>18</pointsize>
             </font>
            </property>
            <property name="text">
@@ -1071,10 +1103,10 @@ border-image: url(:/icons/fam_icon.png);</string>
     <widget class="QWidget" name="air" native="true">
      <property name="geometry">
       <rect>
-       <x>880</x>
-       <y>150</y>
-       <width>451</width>
-       <height>121</height>
+       <x>1030</x>
+       <y>100</y>
+       <width>381</width>
+       <height>201</height>
       </rect>
      </property>
      <property name="styleSheet">
@@ -1089,10 +1121,10 @@ border-image: url(:/icons/fam_icon.png);</string>
      <widget class="QWidget" name="layoutWidget">
       <property name="geometry">
        <rect>
-        <x>20</x>
+        <x>10</x>
         <y>0</y>
-        <width>211</width>
-        <height>42</height>
+        <width>361</width>
+        <height>71</height>
        </rect>
       </property>
       <layout class="QHBoxLayout" name="horizontalLayout_11">
@@ -1100,14 +1132,14 @@ border-image: url(:/icons/fam_icon.png);</string>
         <widget class="QFrame" name="frame_9">
          <property name="minimumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>40</width>
-           <height>40</height>
+           <width>50</width>
+           <height>50</height>
           </size>
          </property>
          <property name="styleSheet">
@@ -1126,7 +1158,7 @@ border-image: url(:/icons/fam_icon.png);</string>
          <property name="font">
           <font>
            <family>微软雅黑</family>
-           <pointsize>15</pointsize>
+           <pointsize>20</pointsize>
            <weight>75</weight>
            <bold>true</bold>
           </font>
@@ -1141,22 +1173,28 @@ border-image: url(:/icons/fam_icon.png);</string>
      <widget class="QWidget" name="layoutWidget">
       <property name="geometry">
        <rect>
-        <x>20</x>
-        <y>50</y>
-        <width>91</width>
-        <height>61</height>
+        <x>10</x>
+        <y>80</y>
+        <width>221</width>
+        <height>111</height>
        </rect>
       </property>
-      <layout class="QVBoxLayout" name="verticalLayout_6" stretch="3,2">
+      <layout class="QVBoxLayout" name="verticalLayout_6" stretch="1,1">
        <item>
         <widget class="QLabel" name="label_22">
          <property name="font">
           <font>
            <family>微软雅黑</family>
+           <pointsize>18</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
           </font>
          </property>
          <property name="text">
           <string>浓度</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
          </property>
         </widget>
        </item>
@@ -1165,6 +1203,7 @@ border-image: url(:/icons/fam_icon.png);</string>
          <property name="font">
           <font>
            <family>微软雅黑</family>
+           <pointsize>18</pointsize>
           </font>
          </property>
          <property name="text">
@@ -1215,7 +1254,7 @@ border-image: url(:/icons/fam_icon.png);</string>
         <property name="font">
          <font>
           <family>微软雅黑</family>
-          <pointsize>20</pointsize>
+          <pointsize>25</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1294,7 +1333,7 @@ border-image: url(:/icons/fam_icon.png);</string>
         <property name="font">
          <font>
           <family>微软雅黑</family>
-          <pointsize>20</pointsize>
+          <pointsize>25</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1335,9 +1374,9 @@ border-image: url(:/icons/fam_icon.png);</string>
     <property name="geometry">
      <rect>
       <x>730</x>
-      <y>220</y>
+      <y>470</y>
       <width>751</width>
-      <height>501</height>
+      <height>261</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -1394,7 +1433,7 @@ border-image: url(:/icons/fam_icon.png);</string>
         <property name="font">
          <font>
           <family>微软雅黑</family>
-          <pointsize>20</pointsize>
+          <pointsize>25</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1414,14 +1453,14 @@ border-image: url(:/icons/fam_icon.png);</string>
       <rect>
        <x>30</x>
        <y>100</y>
-       <width>501</width>
-       <height>31</height>
+       <width>711</width>
+       <height>61</height>
       </rect>
      </property>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>12</pointsize>
+       <pointsize>18</pointsize>
        <weight>50</weight>
        <bold>false</bold>
       </font>
@@ -1436,16 +1475,16 @@ border-image: url(:/icons/fam_icon.png);</string>
     <widget class="QPushButton" name="pushButton_2">
      <property name="geometry">
       <rect>
-       <x>20</x>
+       <x>10</x>
        <y>170</y>
-       <width>161</width>
-       <height>51</height>
+       <width>311</width>
+       <height>81</height>
       </rect>
      </property>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>11</pointsize>
+       <pointsize>20</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -1522,7 +1561,7 @@ color: rgb(0, 85, 255);</string>
         <property name="font">
          <font>
           <family>微软雅黑</family>
-          <pointsize>20</pointsize>
+          <pointsize>25</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1564,262 +1603,250 @@ color: rgb(0, 85, 255);</string>
        <rect>
         <x>10</x>
         <y>40</y>
-        <width>361</width>
-        <height>82</height>
+        <width>1351</width>
+        <height>84</height>
        </rect>
       </property>
-      <layout class="QHBoxLayout" name="horizontalLayout_21">
+      <layout class="QHBoxLayout" name="horizontalLayout_12">
        <item>
-        <widget class="QLabel" name="IDCard_Icon">
-         <property name="minimumSize">
-          <size>
-           <width>80</width>
-           <height>80</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>80</width>
-           <height>80</height>
-          </size>
-         </property>
-         <property name="styleSheet">
-          <string notr="true">border-image: url(:/icons/IDCard.png);</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
+        <layout class="QHBoxLayout" name="horizontalLayout_21">
+         <item>
+          <widget class="QLabel" name="IDCard_Icon">
+           <property name="minimumSize">
+            <size>
+             <width>80</width>
+             <height>80</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>80</width>
+             <height>80</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">border-image: url(:/icons/IDCard.png);</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_29">
+           <property name="minimumSize">
+            <size>
+             <width>150</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>150</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>25</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string notr="true"/>
+           </property>
+           <property name="text">
+            <string>工牌</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="IDCard_Text">
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>25</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">color: rgb(255, 0, 0);</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
-        <widget class="QLabel" name="label_29">
-         <property name="minimumSize">
-          <size>
-           <width>100</width>
-           <height>0</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>100</width>
-           <height>16777215</height>
-          </size>
-         </property>
-         <property name="font">
-          <font>
-           <family>微软雅黑</family>
-           <pointsize>20</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="styleSheet">
-          <string notr="true"/>
-         </property>
-         <property name="text">
-          <string>工牌</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignCenter</set>
-         </property>
-        </widget>
+        <layout class="QHBoxLayout" name="horizontalLayout_22">
+         <item>
+          <widget class="QLabel" name="Bottle_Icon">
+           <property name="minimumSize">
+            <size>
+             <width>80</width>
+             <height>80</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>80</width>
+             <height>80</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">border-image: url(:/icons/bottle.png);</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_31">
+           <property name="minimumSize">
+            <size>
+             <width>150</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>150</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>25</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string notr="true"/>
+           </property>
+           <property name="text">
+            <string>药瓶</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="Bottle_Text">
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>25</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">color: rgb(255, 0, 0);</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
-        <widget class="QLabel" name="IDCard_Text">
-         <property name="font">
-          <font>
-           <family>微软雅黑</family>
-           <pointsize>20</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="styleSheet">
-          <string notr="true">color: rgb(255, 0, 0);</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </widget>
-     <widget class="QWidget" name="layoutWidget_4">
-      <property name="geometry">
-       <rect>
-        <x>390</x>
-        <y>40</y>
-        <width>361</width>
-        <height>82</height>
-       </rect>
-      </property>
-      <layout class="QHBoxLayout" name="horizontalLayout_22">
-       <item>
-        <widget class="QLabel" name="Bottle_Icon">
-         <property name="minimumSize">
-          <size>
-           <width>80</width>
-           <height>80</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>80</width>
-           <height>80</height>
-          </size>
-         </property>
-         <property name="styleSheet">
-          <string notr="true">border-image: url(:/icons/bottle.png);</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="label_31">
-         <property name="minimumSize">
-          <size>
-           <width>100</width>
-           <height>0</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>100</width>
-           <height>16777215</height>
-          </size>
-         </property>
-         <property name="font">
-          <font>
-           <family>微软雅黑</family>
-           <pointsize>20</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="styleSheet">
-          <string notr="true"/>
-         </property>
-         <property name="text">
-          <string>药瓶</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignCenter</set>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="Bottle_Text">
-         <property name="font">
-          <font>
-           <family>微软雅黑</family>
-           <pointsize>20</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="styleSheet">
-          <string notr="true">color: rgb(255, 0, 0);</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </widget>
-     <widget class="QWidget" name="layoutWidget_5">
-      <property name="geometry">
-       <rect>
-        <x>760</x>
-        <y>40</y>
-        <width>361</width>
-        <height>82</height>
-       </rect>
-      </property>
-      <layout class="QHBoxLayout" name="horizontalLayout_23">
-       <item>
-        <widget class="QLabel" name="Pocket_Icon">
-         <property name="minimumSize">
-          <size>
-           <width>80</width>
-           <height>80</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>80</width>
-           <height>80</height>
-          </size>
-         </property>
-         <property name="styleSheet">
-          <string notr="true">border-image: url(:/icons/pocket.png);</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="label_33">
-         <property name="minimumSize">
-          <size>
-           <width>100</width>
-           <height>0</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>100</width>
-           <height>16777215</height>
-          </size>
-         </property>
-         <property name="font">
-          <font>
-           <family>微软雅黑</family>
-           <pointsize>20</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="styleSheet">
-          <string notr="true"/>
-         </property>
-         <property name="text">
-          <string>钱包</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignCenter</set>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="Pocket_Text">
-         <property name="font">
-          <font>
-           <family>微软雅黑</family>
-           <pointsize>20</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="styleSheet">
-          <string notr="true">color: rgb(255, 0, 0);</string>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-         </property>
-        </widget>
+        <layout class="QHBoxLayout" name="horizontalLayout_23">
+         <item>
+          <widget class="QLabel" name="Pocket_Icon">
+           <property name="minimumSize">
+            <size>
+             <width>80</width>
+             <height>80</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>80</width>
+             <height>80</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">border-image: url(:/icons/pocket.png);</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_33">
+           <property name="minimumSize">
+            <size>
+             <width>150</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>150</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>25</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string notr="true"/>
+           </property>
+           <property name="text">
+            <string>钱包</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="Pocket_Text">
+           <property name="font">
+            <font>
+             <family>微软雅黑</family>
+             <pointsize>25</pointsize>
+             <weight>75</weight>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">color: rgb(255, 0, 0);</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
       </layout>
      </widget>

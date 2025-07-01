@@ -10,16 +10,20 @@
 #include <QVBoxLayout>
 #include <QRadioButton>
 #include "marqueewidget.h"
+#include <QThread>
 #include "game.h"
+
+game *gameUI = nullptr;
 
 Widget::Widget(QWidget *parent)
     : QWidget(parent)
     , ui(new Ui::Widget)
 {
     ui->setupUi(this);
+
     process = new QProcess(this);
     serialPort = new QSerialPort(this);
-    serialPort->setPortName("COM12");
+    serialPort->setPortName("ttyS3");
     serialPort->setBaudRate(115200);
     serialPort->setStopBits(QSerialPort::StopBits::OneStop);
     serialPort->setDataBits(QSerialPort::DataBits::Data8);
@@ -33,6 +37,16 @@ Widget::Widget(QWidget *parent)
     }
     //每当串口收到新数据时，就自动执行 readData() 函数来处理这些数据
     connect(serialPort,SIGNAL(readyRead()),this,SLOT(readData()));
+
+    gpio = new Gpio();
+    // 连接定时器超时信号到检测函数
+    connect(keyTimer, &QTimer::timeout, this, &Widget::checkKeys);
+    // 每隔 100ms 检测一次按键
+    keyTimer->start(200);
+
+    // 消抖定时器：单次触发，延迟 10ms
+    debounceTimer->setSingleShot(true);
+    connect(debounceTimer, &QTimer::timeout, this, &Widget::debounceCheck);
 
     // 初始化自定义时间为当前系统时间
     m_customTime = QDateTime::currentDateTime();
@@ -76,6 +90,7 @@ Widget::Widget(QWidget *parent)
         "出门记得带上工牌，带上手机！",
         "每天都要多喝水，保持健康噢！",
         "晨光已爬上窗台，像您年轻时的笑颜",
+        "每次做完菜要记得关火噢"
     });
     ui->frame->setGraphicsEffect(shadowBackSet());
     ui->frame_10->setGraphicsEffect(shadowBackSet());
@@ -87,8 +102,9 @@ Widget::Widget(QWidget *parent)
 
     m_stackedLayout = new QStackedLayout(this);
     m_stackedLayout->addWidget(ui->widget_3);
-    game *gameUI = new game(this,serialPort);
+    gameUI = new game(this,serialPort,this);
     m_stackedLayout->addWidget(gameUI->getGameWidget());
+    gameUI->dateInit(&m_customTime);
 
     Widget::getTodoList();
     Widget::checkReminders();
@@ -100,6 +116,12 @@ Widget::~Widget()
     delete ui;
     delete serialPort;
     delete timer;
+    delete keyTimer;
+    delete debounceTimer;
+    delete gpio;
+    delete foucs;
+    delete m_stackedLayout;
+    delete gameUI;
 }
 
 void Widget::readData()
@@ -123,6 +145,10 @@ void Widget::readData()
     if(header == 'A')//温度
     {
         ui->label_4->setText(QString::fromUtf8(data)); // 转换为QString
+    }
+    else if(header == 'G')//湿度
+    {
+        ui->label_14->setText(QString::fromUtf8(data));
     }
     else if(header == 'B')//天气
     {
@@ -156,7 +182,7 @@ void Widget::readData()
         if (customTime.isValid()) {
             //  更新自定义时间
             m_customTime = customTime;
-
+            gameUI->dateInit(&m_customTime);
             //  立即更新 UI
             ui->label_5->setText(m_customTime.toString("yyyy-MM-dd HH:mm:ss"));
         } else {
@@ -169,36 +195,108 @@ void Widget::readData()
         ui->label_19->setText(QString::number(value));
         value = static_cast<quint8>(data.at(4));
         ui->label_20->setText(QString::number(value));
+        value = static_cast<quint8>(data.at(2));
+        ui->label_32->setText(QString::number(value));
     }
     else if(header == 'E')//烟雾
     {
         ui->label_23->setText(QString::fromUtf8(data)); // 转换为QString
     }
-    else if(header == 'F')//烟雾
+    else if(header == 'F')//RFID
     {
         quint8 value = static_cast<quint8>(data.at(0));//获取得到的是哪个标签
         if(value == 0x01)
         {
             ui->IDCard_Text->setText("已携带");
+            carried[0] = 1;
         }
         else if (value == 0x02)
         {
             ui->Bottle_Text->setText("已携带");
+            carried[1] = 1;
         }
         else if (value == 0x03)
         {
             ui->Pocket_Text->setText("已携带");
+            carried[2] = 1;
         }
-        else
+        else if(value == 0xBB)
         {
-            ui->IDCard_Text->setText("未携带");
-            ui->Bottle_Text->setText("未携带");
-            ui->Pocket_Text->setText("未携带");
+            // 使用lambda捕获this和carried数组（需确保生命周期）
+            auto sendUncarried = [this]() {
+                if (this->carried[0] == 0) {
+                    ui->IDCard_Text->setText("未携带");
+                    serialPort->write("uncarried1");
+                }
+                QTimer::singleShot(1500, [this]() {
+                    if (this->carried[1] == 0) {
+                        ui->Bottle_Text->setText("未携带");
+                        serialPort->write("uncarried2");
+                    }
+                    QTimer::singleShot(1500, [this]() {
+                        if (this->carried[2] == 0) {
+                            ui->Pocket_Text->setText("未携带");
+                            serialPort->write("uncarried3");
+                        }
+                    });
+                });
+            };
+
+            sendUncarried(); // 启动链式调用
         }
+    }
+    else if(header == 'Z')//界面切换
+    {
+        if(data == "home")
+        {
+            m_stackedLayout->setCurrentIndex(0);
+        }
+        else if(data == "train")
+        {
+            m_stackedLayout->setCurrentIndex(1);
+        }
+        else if(data == "start" || data == "end")
+        {
+            gameUI->buttonClick();
+        }
+        else if(data == "vedio")
+        {
+            ui->pushButton->animateClick();
+        }
+        else if(data == "senceStart" || data == "senceEnd")
+        {
+            gameUI->SenceCliked();
+        }
+        else if(data == "daily")
+        {
+            gameUI->dailyClick();
+        }
+        else if(data == "meat")
+        {
+            gameUI->meatClick();
+        }
+        else if(data == "fruilt")
+        {
+            gameUI->fruiltClick();
+        }
+        else if(data == "pack")
+        {
+            gameUI->packClick();
+        }
+        else if(data == "exit")
+        {
+            gameUI->exitButtonClick();
+        }
+
+    }
+    else
+    {
+        serialBuffer.append(arr); // 将数据追加到共享缓冲区
+        emit newDataAvailable();   // 发出数据更新信号
     }
 }
 
-// 槽函数
+// 槽函数,更新时间
 void Widget::updateTimeDisplay()
 {
     // 每秒更新一次自定义时间
@@ -586,4 +684,39 @@ void Widget::on_reminder6_clicked()
             }
         }
     }
+}
+
+
+void Widget::checkKeys()
+{
+    QList<uint8_t> pinsToCheck = {15, 104, 114}; // 检测的按键引脚,分别对应GPIO0_B7,GPIO3_B0,GPIO3_C2
+        QList<uint8_t> pressed = gpio->KeyValGet(pinsToCheck);
+
+        if (!pressed.isEmpty()) {
+            pendingKeys = pressed;  // 记录可能按下的按键
+            debounceTimer->start(10); // 启动消抖定时器
+        }
+}
+
+void Widget::debounceCheck()
+{
+    QList<uint8_t> confirmed = gpio->KeyValGet(pendingKeys);
+
+    if (!confirmed.isEmpty()) {
+        qDebug() << "Confirmed keys pressed:" << confirmed;
+
+        for (uint8_t pin : confirmed) {
+            if (pin == 15) {
+                qDebug() << "Button 15 pressed!" << endl;
+            }
+            if (pin == 104) {
+                qDebug() << "Button 104 pressed!" << endl;
+            }
+            if (pin == 114) {
+                qDebug() << "Button 114 pressed!" << endl;
+            }
+        }
+    }
+
+    pendingKeys.clear(); // 清空待确认按键
 }

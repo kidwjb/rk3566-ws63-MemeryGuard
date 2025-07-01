@@ -1,4 +1,4 @@
 QCheckBox::indicator:unchecked {image: url(:/icons/radioButton_unchecked.png)}
-QCheckBox::indicator:checked {image: url(:/icons/radioButton_checked.png)}
-QPushButton:focus {outline: 5px dashed gray;outline-offset: 2px;}
-QCheckBox:focus {outline: 5px dashed gray;outline-offset: 2px;}
+QCheckBox::indicator:checked {image: url(:/icons/checked.png)}
+QPushButton:focus {outline: 5px dashed red;outline-offset: 2px;}
+QCheckBox:focus {outline: 10px dashed red;outline-offset: 2px;}
