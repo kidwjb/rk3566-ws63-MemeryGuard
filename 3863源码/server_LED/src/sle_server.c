@@ -32,7 +32,7 @@
 #define BLINKY_TASK_PRIO 27
 #define DELAY_2000MS 2000
 #define DELAY_5000MS 5000
-#define CONFIG_BLINKY_PIN 2
+#define CONFIG_BLINKY_PIN 12
 
 #define encode2byte_little(_ptr, data)                     \
     do {                                                   \
@@ -126,7 +126,7 @@ void time_convert(time_t *rawtime, uint8_t *send_time)
 void LED_Control_report_task(void)
 {
     while (1) {
-        LED_data[INDEX2] = (uint8_t)uapi_gpio_get_output_val((GPIO_02));
+        LED_data[INDEX2] = (uint8_t)uapi_gpio_get_output_val((GPIO_12));
         sle_uuid_server_send_report_by_handle(LED_data, sizeof(LED_data));
         osal_msleep(DELAY_2000MS);
     }
@@ -178,10 +178,10 @@ static void ssaps_write_request_cbk(uint8_t server_id,
     osal_printk("write request data: %s\r\n", write_cb_para->value);
     if (osal_strstr((char *)write_cb_para->value, "true") != NULL) {
         LED_state = 1; /*1 : led on*/
-        uapi_gpio_set_val(GPIO_02, LED_state);
+        uapi_gpio_set_val(GPIO_12, LED_state);
     } else if (osal_strstr((char *)write_cb_para->value, "false") != NULL) {
         LED_state = 0; /*0 : led off*/
-        uapi_gpio_set_val(GPIO_02, LED_state);
+        uapi_gpio_set_val(GPIO_12, LED_state);
     }
     if (write_cb_para->value[INDEX0] == 0xAA && write_cb_para->value[INDEX1] == 0x33 &&
         write_cb_para->value[INDEX10] == 0xFF) {

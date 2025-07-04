@@ -54,5 +54,6 @@
         <file>icons/shoppingCart.png</file>
         <file>pics/checkstand.png</file>
         <file>icons/check.png</file>
+        <file>icons/i-huimfilter.png</file>
     </qresource>
 </RCC>

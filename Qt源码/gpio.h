@@ -6,6 +6,7 @@
 class Gpio : public QWidget
 {
     Q_OBJECT
+
 public:
     Gpio();
     ~Gpio();
@@ -15,8 +16,9 @@ public:
     void GpioWriteVal(uint8_t pin,uint8_t value);
     QList<uint8_t> KeyValGet(const QList<uint8_t>& pins);
 
-signals:
+private:
 
 };
+
 
 #endif // GPIO_H

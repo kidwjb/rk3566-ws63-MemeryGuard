@@ -1,4 +1,4 @@
-QT       += core gui serialport sql
+QT       += core gui serialport sql multimedia multimediawidgets
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 

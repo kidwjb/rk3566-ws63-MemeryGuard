@@ -113,9 +113,12 @@ private slots:
 
     void on_exitButton_clicked();
 
+    void on_button_3_clicked();
+
 private:
     Ui::game *ui;
     QStackedLayout* gameLayout;
+    uint8_t gameMode = 0;
     //训练成员
     uint8_t questionID[10] = {0};
     uint8_t answeredID[10] = {0};

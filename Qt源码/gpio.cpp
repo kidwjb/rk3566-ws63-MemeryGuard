@@ -2,6 +2,7 @@
 #include <QDebug>
 #include <QFile>
 
+
 Gpio::Gpio()
 {
     qDebug() << "gpio gouzao func" << endl;
@@ -17,6 +18,7 @@ Gpio::~Gpio()
     GpioDeconfig(15);
     GpioDeconfig(104);
     GpioDeconfig(114);
+
 }
 
 void Gpio::GpioConfig(uint8_t pin, QString direction)

@@ -39,7 +39,7 @@
 #define DELAY_100MS 100
 #define DELAY_200MS 200
 #define DELAY_500MS 500
-#define DELAY_5000MS 5000
+#define DELAY_1MIN 1000 * 60
 #define UART_BAUDRATE                      115200
 #define UART_DATA_8BITS                    3
 #define UART_STOP_BITS                     1
@@ -214,12 +214,12 @@ int sntp_task(void)
         local_time = localtime(&rawtime);
 
         if (local_time == NULL) {
-            printf("localtime failed\r\n");
+            osal_printk("localtime failed\r\n");
             return -1;
         }
 
         // Print local time in YYYY-MM-DD format
-        printf("Local time: %04d-%02d-%02d %02d:%02d:%02d\r\n",
+        osal_printk("Local time: %04d-%02d-%02d %02d:%02d:%02d\r\n",
                local_time->tm_year + 1900, // tm_year is years since 1900
                local_time->tm_mon + 1,     // tm_mon is months since January (0-11)
                local_time->tm_mday,        // Day of the month (1-31)
@@ -234,7 +234,7 @@ int sntp_task(void)
                 local_time->tm_min,         // Minutes (0-59)
                 local_time->tm_sec);        // Seconds (0-59));
         data_send(send_time,31);
-        osal_msleep(DELAY_5000MS);
+        osal_msleep(DELAY_1MIN);
     }
     return ret;
 }
@@ -250,15 +250,47 @@ void rk3566_rx_cbk(const void *buffer, uint16_t length, bool error)
 {
     unused(length);
     unused(error);
-    //uint8_t i = 0;
     uint8_t *data = (uint8_t *)buffer;
-    osal_printk("[3566] recv data length: %d\r\nrecv data: %s\r\n",length,data);
-    // for(i = 0;i < length;i++)
-    // {
-    //     osal_printk("%02X ",data[i]);
-    // }
-    // osal_printk("\r\n");
-    uapi_uart_write(ASPRO_UART_BUS_ID,data,length,0);
+    
+    if(osal_strstr((char *)data,"humidifier") != NULL)
+    {
+        osal_printk("[humidifier] get str : %s\r\n",data);
+        ssapc_write_param_t param = {0};
+        param.handle =
+            2; /*2:
+                必须是让句柄等于2才能够发送，这个是property的句柄值，但是这个程序不知为何无法正常接收到property句柄，所以直接赋值2*/
+        param.type = SSAP_PROPERTY_TYPE_VALUE;
+        uint8_t sendData[50];
+        uint8_t len = sizeof(sendData);
+        if(osal_strstr((char *)data,"true"))
+        {
+            osal_printk("rk3566 humidifier TRUE !!! \r\n");
+            sprintf_s((char *)sendData, sizeof(sendData), "LED State: true");
+        }
+        else if(osal_strstr((char *)data,"false"))
+        {
+            osal_printk("rk3566 humidifier FALSE !!! \r\n");
+            sprintf_s((char *)sendData, sizeof(sendData), "LED State: false");
+        }
+        
+        uint8_t i = 0;
+        for (i = 0; i <= connect_num; i++) {
+            if (remote_addr_key[i][INDEX0] == 0x03) {
+                osal_printk("find KEY-> uuid : %d  con_id : %d\r\n", remote_addr_key[i][INDEX0], remote_addr_key[i][INDEX1]);
+                param.data_len = len;
+                param.data = sendData;
+                ssapc_write_req(0, remote_addr_key[i][INDEX1], &param); /*0 :client id*/
+                break;
+            }
+        }
+    }
+    else
+    {
+        osal_printk("[3566] recv data length: %d\r\nrecv data: %s\r\n",length,data);
+        uapi_uart_write(ASPRO_UART_BUS_ID,data,length,0);
+    }
+    
+    memset(rk3566_uart_rx_buff,0,sizeof(rk3566_uart_rx_buff));
 }
 
 //aspro接收回调函数
@@ -266,14 +298,9 @@ void aspro_rx_cbk(const void *buffer, uint16_t length, bool error)
 {
     unused(length);
     unused(error);
-    //uint8_t i = 0;
     uint8_t *data = (uint8_t *)buffer;
     osal_printk("[aspro] recv data length: %d\r\nrecv data: %s\r\n",length,data);
-    // for(i = 0;i < length;i++)
-    // {
-    //     osal_printk("%02X ",data[i]);
-    // }
-    // osal_printk("\r\n");
+    uapi_uart_write(RK3566_UART_BUS_ID,data,length,0); 
 }
 
 static void My_uart_pin_init(void)
@@ -541,11 +568,11 @@ void queue_notification_deal_task(void)
             osal_printk("con_id:%d queue deal :\r\n %02x\r\n", notify_data_get.connect_id, notify_data_get.data[INDEX1]);
             if(notify_data_get.data[INDEX0] == 0xAA)
             {
-                if (notify_data_get.data[INDEX1] == 0x11) {
+                if (notify_data_get.data[INDEX1] == 0x11) { //LED
                     revert = notify_data_get.data[INDEX2];
-                    uapi_uart_write(RK3566_UART_BUS_ID,&revert,1,0);
+                    //uapi_uart_write(RK3566_UART_BUS_ID,&revert,1,0);
                 } 
-                else if (notify_data_get.data[INDEX1] == 0x22) {
+                else if (notify_data_get.data[INDEX1] == 0x22) { //烟雾传感器
                     voltage = (notify_data_get.data[INDEX2] << 8) | notify_data_get.data[INDEX3];
                     const char *ptr = NULL;
                     if(voltage < 300)
@@ -566,18 +593,18 @@ void queue_notification_deal_task(void)
                     }
                     data_send((uint8_t *)ptr,8);
                 }
-                else if (notify_data_get.data[INDEX1] == 0x44) {
+                else if (notify_data_get.data[INDEX1] == 0x44) { //雷达
                     notify_data_get.data[INDEX1] = 'D';
                     uint8_t *ptr = &(notify_data_get.data[INDEX1]);
                     data_send(ptr,6);    
                 }
-                else if (notify_data_get.data[INDEX1] == 0x66) {
+                else if (notify_data_get.data[INDEX1] == 0x66) { //rfid
                     notify_data_get.data[INDEX1] = 'F';
                     uint8_t *ptr = &(notify_data_get.data[INDEX1]);
                     data_send(ptr,2);  
                     osal_printk("[RFID] get label%d\r\n",notify_data_get.data[INDEX2]);  
                 }
-                else if(notify_data_get.data[16] == 0x55)
+                else if(notify_data_get.data[16] == 0x55) //rk3588
                 {
                     uint8_t i = 0;
                     uint8_t *ptr = &(notify_data_get.data[0]);
@@ -592,6 +619,7 @@ void queue_notification_deal_task(void)
         }
         osal_msleep(DELAY_500MS); // 每500ms处理一次队列中的数据
     }
+    memset(&notify_data_get,0,sizeof(notify_data_get));
 }
 
 //---------------queue-------------------//
@@ -605,6 +633,7 @@ void sle_notification_cbk(uint8_t client_id, uint16_t conn_id, ssapc_handle_valu
     notify_data_put.connect_id = conn_id;
     memcpy_s(notify_data_put.data, sizeof(notify_data_put.data), data->data, data->data_len);
     osMessageQueuePut(MsgQueue_ID, &notify_data_put, 0, 0); // 将数据入队
+    memset(&notify_data_put,0,sizeof(notify_data_put));
 }
 //----------------notification--------------//
 
@@ -644,11 +673,19 @@ void sle_sample_seek_disable_cbk(errcode_t status)
 void sle_sample_seek_result_info_cbk(sle_seek_result_info_t *seek_result_data)
 {
     if (seek_result_data != NULL) {
-        (void)memcpy_s(&g_remote_addr, sizeof(sle_addr_t), &seek_result_data->addr, sizeof(sle_addr_t));
-        sle_stop_seek();
+        if(seek_result_data->addr.addr[INDEX0] == 0x01 
+        && seek_result_data->addr.addr[INDEX1] == 0x02
+        && seek_result_data->addr.addr[INDEX2] == 0x03
+        && seek_result_data->addr.addr[INDEX3] == 0x04
+        && seek_result_data->addr.addr[INDEX4] == 0x05)
+        {
+            (void)memcpy_s(&g_remote_addr, sizeof(sle_addr_t), &seek_result_data->addr, sizeof(sle_addr_t));
+            sle_stop_seek();
+            memcpy_s(&g_sle_uart_remote_addr, sizeof(sle_addr_t), &seek_result_data->addr, sizeof(sle_addr_t));
+            remote_addr_key[connect_num][INDEX0] = (uint8_t)seek_result_data->addr.addr[INDEX5];
+        }
     }
-    memcpy_s(&g_sle_uart_remote_addr, sizeof(sle_addr_t), &seek_result_data->addr, sizeof(sle_addr_t));
-    remote_addr_key[connect_num][INDEX0] = (uint8_t)seek_result_data->addr.addr[INDEX5];
+    
 }
 
 void sle_seek_cbk_config(void)
@@ -669,7 +706,6 @@ void connect_state_changed_cbk(uint16_t conn_id,
 {
     osal_printk("[ssap client] conn state changed conn_id:%d, addr:%02x***%02x%02x\n", conn_id, addr->addr[INDEX0],
                 addr->addr[INDEX4], addr->addr[INDEX5]); /* 0 4 5: addr index */
-    // osal_printk("[ssap client] conn state changed disc_reason:0x%x\n", disc_reason);
     if (conn_state == SLE_ACB_STATE_CONNECTED) {
         if (pair_state == SLE_PAIR_NONE) {
             sle_pair_remote_device(&g_remote_addr);

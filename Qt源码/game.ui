@@ -506,6 +506,35 @@ color: rgb(147, 147, 147);</string>
      <bool>true</bool>
     </property>
    </widget>
+   <widget class="QPushButton" name="button_3">
+    <property name="geometry">
+     <rect>
+      <x>1260</x>
+      <y>1180</y>
+      <width>561</width>
+      <height>181</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>微软雅黑</family>
+      <pointsize>40</pointsize>
+      <weight>75</weight>
+      <bold>true</bold>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">border-radius: 20px;
+background-color: rgb(170, 170, 255);
+color: rgb(255, 0, 255);</string>
+    </property>
+    <property name="text">
+     <string>主界面</string>
+    </property>
+    <property name="checkable">
+     <bool>true</bool>
+    </property>
+   </widget>
   </widget>
   <widget class="QWidget" name="finish" native="true">
    <property name="geometry">

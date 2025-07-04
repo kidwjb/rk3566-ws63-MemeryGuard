@@ -68,6 +68,13 @@ enum {
     INDEX15,
 };
 
+//压力传感器按下状态
+typedef enum {
+    UNPRESSED, //未按下
+    PRESSING,  //正在按下
+    PRESSED,   //已按下
+}pressStatus_t;
+
 uint8_t g_app_uart_rx_buff[UART_TRANSFER_SIZE] = {0};
 uint8_t command_read_epc_single[] = {0xBB ,0x00 ,0x22 ,0x00 ,0x00 ,0x22 ,0x7E};//单次轮询，芯片接收到单次轮询指令后，如果能够读到CRC校验正确的标签，芯片MCU将返回包含RSSI、PC、EPC
 //和CRC的数据。读到一个标签EPC就返回一条指令响应，读到多个标签则返回多条指令响应
@@ -75,6 +82,7 @@ uint8_t get_tx_power[] = {0xBB,0x00,0xB7,0x00,0x00,0xB7,0x7E};
 uint8_t set_tx_power[] = {0xBB,0x00,0xB6,0x00,0x02,0x00,0x00,0x00,0x7E};
 
 osMessageQueueId_t MsgQueue_ID; // 消息队列的ID
+uint8_t pressStatus = UNPRESSED;
 
 typedef enum{
     READ_EPC_SINGLE = 1,
@@ -359,9 +367,20 @@ static void *uart_task(const char *arg)
     {
         if(voltage < 1760)//串联10kΩ，大概电阻为10kΩ时可以弯下门把手
         {
+            pressStatus = PRESSING;
             Command_send(command_read_epc_single,sizeof(command_read_epc_single));
         }
-        //Command_send(get_tx_power,sizeof(get_tx_power));
+        else
+        {
+            if(pressStatus == PRESSING)
+            {
+                uint8_t data[4] = {0xAA,0x66,0x00,0xFF};
+                pressStatus = PRESSED;
+                data[INDEX2] = 0xBB;
+                sle_uuid_server_send_report_by_handle(data,sizeof(data));
+                osal_printk("[RFID] check label\r\n");
+            }
+        }
         osal_msleep(1000);
     }
     

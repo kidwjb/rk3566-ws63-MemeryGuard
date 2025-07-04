@@ -132,6 +132,7 @@ void game::on_choiceC_clicked()
 //通过随机数生成获取题目ID，然后根据ID显示题目
 void game::gameStart()
 {
+    gameMode = 1;
     questionID[count] = game::getQuestionId(gameRowCount);
     game::showQuestion(questionID[count]);
     count++;
@@ -546,7 +547,7 @@ void game::on_pushButton_clicked()
                 answeredID[count - 1] = 2;
             }
         }
-        if(count == gameRowCount)//后续要把rowcount改为10，一次游戏十道题
+        if(count == 4)//后续要把rowcount改为4，一次游戏4道题
         {
             QTimer::singleShot(1500, this, [this](){
                 ui->choiceA->setChecked(false);
@@ -576,6 +577,7 @@ void game::gameOver()
 {
     int correctCount = 0;
     int i = 0;
+    gameMode = 0;
     for(i = 0;i < count;i++)
     {
         if(answeredID[i] == 1)
@@ -583,16 +585,16 @@ void game::gameOver()
             correctCount++;
         }
     }
-    ui->accuracy->setText(QString("%1%").arg(correctCount * 10));
-    if(correctCount <= 4)
+    ui->accuracy->setText(QString("%1%").arg(correctCount * 10 * 2.5));
+    if(correctCount <= 1)
     {
         gameSerial->write("answer1");
     }
-    else if(correctCount >= 5 && correctCount <= 8)
+    else if(correctCount >= 2 && correctCount <= 3)
     {
         gameSerial->write("answer2");
     }
-    else if(correctCount >= 9)
+    else if(correctCount == 4)
     {
         gameSerial->write("answer3");
     }
@@ -605,85 +607,111 @@ void game::onNewData()
     {
         // 从 Widget 的缓冲区获取数据
         QByteArray data = parentWidget->serialBuffer;
-        QString choice = QString::fromUtf8(data);
-        qDebug() << choice << endl;
-        QSqlQuery query;
-        QString sqlCount = QString("SELECT * FROM question WHERE id = %1").arg(questionID[count - 1]);
-        if(!query.exec(sqlCount))
+        qDebug() << gameMode << endl;
+        if(gameMode == 2)
         {
-            qDebug() << "query fail" << query.lastError();
+            QString choice = QString::fromUtf8(data);
+            qDebug() << choice << endl;
+            if(choice == "choiceA")
+            {
+                ui->pic1->animateClick();
+            }
+            if(choice == "choiceB")
+            {
+                ui->pic2->animateClick();
+            }
+            if(choice == "choiceC")
+            {
+                ui->pic3->animateClick();
+            }
+            if(choice == "choiceD")
+            {
+                ui->pic4->animateClick();
+            }
         }
-        if(query.next())
+        else if(gameMode == 1)
         {
-            QString answer = query.value("answer").toString();
-            if(answer == "A")
+            QString choice = QString::fromUtf8(data);
+            qDebug() << choice << endl;
+            QSqlQuery query;
+            QString sqlCount = QString("SELECT * FROM question WHERE id = %1").arg(questionID[count - 1]);
+            if(!query.exec(sqlCount))
             {
-                if(choice == "choiceA")
-                {
-                    ui->hint->setText("恭喜您，答对啦!");
-                    gameSerial->write("right");
-                    answeredID[count - 1] = 1;
-                }
-                else
-                {
-                    ui->hint->setText(QString("很遗憾，正确答案是: %1").arg(answer));
-                    gameSerial->write("false");
-                    answeredID[count - 1] = 2;
-                }
+                qDebug() << "query fail" << query.lastError();
             }
-            else if(answer == "B")
+            if(query.next())
             {
-                if(choice == "choiceB")
+                QString answer = query.value("answer").toString();
+                if(answer == "A")
                 {
-                    ui->hint->setText("恭喜您，答对啦!");
-                    gameSerial->write("right");
-                    answeredID[count - 1] = 1;
+                    if(choice == "choiceA")
+                    {
+                        ui->hint->setText("恭喜您，答对啦!");
+                        gameSerial->write("right");
+                        answeredID[count - 1] = 1;
+                    }
+                    else
+                    {
+                        ui->hint->setText(QString("很遗憾，正确答案是: %1").arg(answer));
+                        gameSerial->write("false");
+                        answeredID[count - 1] = 2;
+                    }
                 }
-                else
+                else if(answer == "B")
                 {
-                    ui->hint->setText(QString("很遗憾，正确答案是: %1").arg(answer));
-                    gameSerial->write("false");
-                    answeredID[count - 1] = 2;
+                    if(choice == "choiceB")
+                    {
+                        ui->hint->setText("恭喜您，答对啦!");
+                        gameSerial->write("right");
+                        answeredID[count - 1] = 1;
+                    }
+                    else
+                    {
+                        ui->hint->setText(QString("很遗憾，正确答案是: %1").arg(answer));
+                        gameSerial->write("false");
+                        answeredID[count - 1] = 2;
+                    }
                 }
-            }
-            else if(answer == "C")
-            {
-                if(choice == "choiceC")
+                else if(answer == "C")
                 {
-                    ui->hint->setText("恭喜您，答对啦!");
-                    gameSerial->write("right");
-                    answeredID[count - 1] = 1;
+                    if(choice == "choiceC")
+                    {
+                        ui->hint->setText("恭喜您，答对啦!");
+                        gameSerial->write("right");
+                        answeredID[count - 1] = 1;
+                    }
+                    else
+                    {
+                        ui->hint->setText(QString("很遗憾，正确答案是: %1").arg(answer));
+                        gameSerial->write("false");
+                        answeredID[count - 1] = 2;
+                    }
                 }
-                else
-                {
-                    ui->hint->setText(QString("很遗憾，正确答案是: %1").arg(answer));
-                    gameSerial->write("false");
-                    answeredID[count - 1] = 2;
-                }
-            }
 
-            if(count == gameRowCount)//后续要把rowcount改为10，一次游戏十道题
-            {
-                QTimer::singleShot(2000, this, [this](){
-                    ui->choiceA->setChecked(false);
-                    ui->choiceB->setChecked(false);
-                    ui->choiceC->setChecked(false);
-                    ui->hint->setText("");
-                    emit this->sendOver();
-                });
-            }
-            else
-            {
-                // 延迟 2 秒后执行某项操作
-                QTimer::singleShot(2000, this, [this]() {
-                    ui->choiceA->setChecked(false);
-                    ui->choiceB->setChecked(false);
-                    ui->choiceC->setChecked(false);
-                    ui->hint->setText("");
-                    emit this->sendEmit();
-                });
+                if(count == 4)//后续要把rowcount改为10，一次游戏十道题
+                {
+                    QTimer::singleShot(2000, this, [this](){
+                        ui->choiceA->setChecked(false);
+                        ui->choiceB->setChecked(false);
+                        ui->choiceC->setChecked(false);
+                        ui->hint->setText("");
+                        emit this->sendOver();
+                    });
+                }
+                else
+                {
+                    // 延迟 2 秒后执行某项操作
+                    QTimer::singleShot(2000, this, [this]() {
+                        ui->choiceA->setChecked(false);
+                        ui->choiceB->setChecked(false);
+                        ui->choiceC->setChecked(false);
+                        ui->hint->setText("");
+                        emit this->sendEmit();
+                    });
+                }
             }
         }
+
         // 清空已处理的数据（根据需求选择是否清空）
         parentWidget->serialBuffer.clear();
     }
@@ -695,6 +723,8 @@ void game::on_button_2_clicked()
     //开始情景模拟
     if(ui->button_2->isChecked())
     {
+        gameMode = 2;
+        processingEnabled = 1;
         ui->button_2->setText("结束情景");
         gameLayout->setCurrentIndex(3);
         //先发语音
@@ -771,6 +801,8 @@ void game::sceneStart()
 void game::sceneFinish()
 {
     uint8_t i = 0;
+    gameMode = 0;
+    processingEnabled = 0;
     gameSerial->write("finish");
     gameLayout->setCurrentIndex(4);
     ui->ratio->setText(QString("%1/4").arg(shoppedCount));
@@ -858,3 +890,8 @@ void game::on_pic4_clicked()
 }
 
 
+
+void game::on_button_3_clicked()
+{
+    parentWidget->m_stackedLayout->setCurrentIndex(0);
+}

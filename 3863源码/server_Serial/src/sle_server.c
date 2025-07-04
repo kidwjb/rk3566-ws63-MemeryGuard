@@ -39,7 +39,7 @@
 #define CONFIG_UART_TXD_PIN 15
 #define CONFIG_UART_RXD_PIN 16
 #define CONFIG_UART_BUS_ID 1
-#define DELAY_3000MS 3000
+#define DELAY_500MS 500
 #define DELAY_5000MS 5000
 #define encode2byte_little(_ptr, data)                     \
     do {                                                   \
@@ -227,7 +227,7 @@ static void *uart_task(const char *arg)
         uint8_t send_data[8] = {0xAA,0x44,0x00,0x00,0x00,0x00,0x00,0xFF};
         send_data_create(send_data);
         sle_uuid_server_send_report_by_handle(send_data, sizeof(send_data));
-        osal_msleep(DELAY_3000MS);
+        osal_msleep(DELAY_500MS);
     }
     return NULL;
 }

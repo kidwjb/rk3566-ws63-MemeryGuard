@@ -39,8 +39,14 @@ void get_type(char *response)
     }
     else if(ptr[0] == 0xE4 && ptr[1] == 0xB8 && ptr[2] == 0xAD && ptr[3] == 0xE9 && ptr[4] == 0x9B && ptr[5] == 0xA8)
     {
-        osal_printk("small rainy day\r\n");
+        osal_printk("medium rainy day\r\n");
         const char *ptr = "B中雨";
+        data_send((uint8_t *)ptr,8);
+    }
+    else if(ptr[0] == 0xE5 && ptr[1] == 0xA4 && ptr[2] == 0xA7 && ptr[3] == 0xE9 && ptr[4] == 0x9B && ptr[5] == 0xA8)
+    {
+        osal_printk("big rainy day\r\n");
+        const char *ptr = "B大雨";
         data_send((uint8_t *)ptr,8);
     }
     else if(ptr[0] == 0xE9 && ptr[1] == 0x98)
@@ -69,6 +75,37 @@ void get_wendu(char *response)
     osal_printk("\r\ncmp string: %s\r\n",ptr);
     data_send((uint8_t *)buff,8);
 }
+
+void get_shidu(char *response)
+{
+    char buff[20];
+    char head = 'G';
+    char *ptr = strstr(response,"shidu");
+    ptr[11] = '\0';
+    ptr = ptr + 8;
+    sprintf_s(buff,sizeof(buff),"%c%s",head,ptr);
+    osal_printk("\r\nget string: %s\r\n",buff);
+    osal_printk("\r\ncmp string: %s\r\n",ptr);
+    data_send((uint8_t *)buff,8);
+}
+/*
+void get_week(char *response)
+{
+    char buff[20];
+    char head = 'H';
+    char *ptr = strstr(response,"week");
+    if(ptr == NULL)
+    {
+        osal_printk("ptr is null\r\n");
+        return;
+    }
+    ptr[17] = '\0';
+    ptr = ptr + 7;
+    sprintf_s(buff,sizeof(buff),"%c%s",head,ptr);
+    osal_printk("\r\nget string: %s\r\n",buff);
+    osal_printk("\r\ncmp string: %s\r\n",ptr);
+    data_send((uint8_t *)buff,8);
+}*/
 
 int http_clienti_get(void)
 {
@@ -118,7 +155,12 @@ int http_clienti_get(void)
     //osal_printk("recv:\r\n%s\r\n",response);
     get_type(response);
     osal_msleep(100);
+    //get_week(response);
+    //osal_msleep(100);
     get_wendu(response);
+    osal_msleep(100);
+    get_shidu(response);
     lwip_close(sockfd);
+    memset(response,0,sizeof(response));
     return 0;
 }

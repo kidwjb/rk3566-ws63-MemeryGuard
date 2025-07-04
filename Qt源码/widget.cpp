@@ -20,7 +20,6 @@ Widget::Widget(QWidget *parent)
     , ui(new Ui::Widget)
 {
     ui->setupUi(this);
-
     process = new QProcess(this);
     serialPort = new QSerialPort(this);
     serialPort->setPortName("ttyS3");
@@ -37,23 +36,23 @@ Widget::Widget(QWidget *parent)
     }
     //每当串口收到新数据时，就自动执行 readData() 函数来处理这些数据
     connect(serialPort,SIGNAL(readyRead()),this,SLOT(readData()));
-
-    gpio = new Gpio();
+#if 1
+    keyTimer = new QTimer(this);
     // 连接定时器超时信号到检测函数
     connect(keyTimer, &QTimer::timeout, this, &Widget::checkKeys);
-    // 每隔 100ms 检测一次按键
+    // 每隔 200ms 检测一次按键
     keyTimer->start(200);
 
+    debounceTimer = new QTimer(this);
     // 消抖定时器：单次触发，延迟 10ms
     debounceTimer->setSingleShot(true);
     connect(debounceTimer, &QTimer::timeout, this, &Widget::debounceCheck);
-
+#endif
     // 初始化自定义时间为当前系统时间
     m_customTime = QDateTime::currentDateTime();
     timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &Widget::updateTimeDisplay);
     timer->start(1000); // 每秒触发一次
-
     //初始化备忘录定时器
     reminderTimer = new QTimer(this);
     connect(reminderTimer, &QTimer::timeout, this, &Widget::checkReminders);
@@ -72,7 +71,6 @@ Widget::Widget(QWidget *parent)
         //关闭文件
         file.close();
     }
-
     //根据数据库类型来连接数据
     db = QSqlDatabase::addDatabase("QSQLITE");
     db.setDatabaseName("./database/memoryGame.db");
@@ -83,7 +81,6 @@ Widget::Widget(QWidget *parent)
         qDebug() << "open error" << db.lastError();
         return;
     }
-
     MarqueeWidget *marquee = new MarqueeWidget(ui->frame_12); // 将 frame 作为父控件
     marquee->setGeometry(ui->frame_12->rect()); // 设置为 frame 的大小
     marquee->setTexts({
@@ -99,7 +96,6 @@ Widget::Widget(QWidget *parent)
     ui->game->setGraphicsEffect(shadowBackSet());
     ui->RFID->setGraphicsEffect(shadowBackSet());
 
-
     m_stackedLayout = new QStackedLayout(this);
     m_stackedLayout->addWidget(ui->widget_3);
     gameUI = new game(this,serialPort,this);
@@ -108,7 +104,6 @@ Widget::Widget(QWidget *parent)
 
     Widget::getTodoList();
     Widget::checkReminders();
-
 }
 
 Widget::~Widget()
@@ -118,7 +113,6 @@ Widget::~Widget()
     delete timer;
     delete keyTimer;
     delete debounceTimer;
-    delete gpio;
     delete foucs;
     delete m_stackedLayout;
     delete gameUI;
@@ -192,10 +186,13 @@ void Widget::readData()
     else if(header == 'D')//雷达
     {
         quint8 value = static_cast<quint8>(data.at(1));
+        value = value * 2 / 3;
         ui->label_19->setText(QString::number(value));
         value = static_cast<quint8>(data.at(4));
+        value = value * 2 / 3;
         ui->label_20->setText(QString::number(value));
         value = static_cast<quint8>(data.at(2));
+        value = value * 2 / 3;
         ui->label_32->setText(QString::number(value));
     }
     else if(header == 'E')//烟雾
@@ -289,6 +286,13 @@ void Widget::readData()
         }
 
     }
+    else if(header == 'Y')//语音控制
+    {
+        if(data == "humidifier")
+        {
+            ui->pushButton_3->animateClick();
+        }
+    }
     else
     {
         serialBuffer.append(arr); // 将数据追加到共享缓冲区
@@ -311,7 +315,7 @@ void Widget::checkReminders()
 {
     QSqlQuery query;
     QString sqlSelect = QString("SELECT * FROM Reminder "
-                                "WHERE trigerTime <= datetime('now', 'localtime')"
+                                "WHERE triggerTime <= datetime('now', 'localtime')"
                                 "  AND isCompleted = 0"
                                 "  AND (repeat IS NULL OR repeat != 'completed');");
     if(!query.exec(sqlSelect))
@@ -348,7 +352,7 @@ void Widget::checkReminders()
 //视频播放器
 void Widget::on_pushButton_clicked()
 {
-
+#if 0
     QString fileName = "Test.mp4";
         if (fileName.isEmpty()) return;
 
@@ -362,6 +366,7 @@ void Widget::on_pushButton_clicked()
         if (!process->waitForStarted()) {
             QMessageBox::critical(this, "错误", "无法启动 gst-play-1.0 播放器");
         }
+#endif
 
 }
 
@@ -379,74 +384,6 @@ QGraphicsDropShadowEffect *Widget::shadowBackSet()
     shadow_effect->setBlurRadius(10);
 
     return shadow_effect;
-}
-
-
-void Widget::mousePressEvent(QMouseEvent *event)
-{
-    m_startPosX = event->x();
-    QWidget::mousePressEvent(event);
-}
-
-void Widget::mouseMoveEvent(QMouseEvent *event)
-{
-    // 鼠标移动事件
-       m_curPosX = event->x();
-       int delta = m_curPosX - m_startPosX; // 计算位移差
-       if (delta > 30)
-       {
-           // 向右翻页操作
-           int currentIndex = m_stackedLayout->currentIndex();
-           if (currentIndex > 0) {
-               QWidget *currentWidget = m_stackedLayout->currentWidget();
-               QWidget *prevWidget = m_stackedLayout->widget(currentIndex - 1);
-               QPropertyAnimation *animation = new QPropertyAnimation(currentWidget, "pos");
-               animation->setDuration(500);
-               animation->setStartValue(QPoint(0, 0));
-               animation->setEndValue(QPoint(width(), 0));
-               animation->start(QAbstractAnimation::DeleteWhenStopped);
-               m_stackedLayout->setCurrentWidget(prevWidget);
-               prevWidget->setGeometry(-width(), 0, width(), height());
-               QPropertyAnimation *animation2 = new QPropertyAnimation(prevWidget, "pos");
-               animation2->setDuration(500);
-               animation2->setStartValue(QPoint(-width(), 0));
-               animation2->setEndValue(QPoint(0, 0));
-               animation2->start(QAbstractAnimation::DeleteWhenStopped);
-           }
-       }
-       else if (delta < -30)
-       {
-           // 向左翻页操作
-           int currentIndex = m_stackedLayout->currentIndex();
-           if (currentIndex < m_stackedLayout->count() - 1) {
-               QWidget *currentWidget = m_stackedLayout->currentWidget();
-               QWidget *nextWidget = m_stackedLayout->widget(currentIndex + 1);
-               QPropertyAnimation *animation = new QPropertyAnimation(currentWidget, "pos");
-               animation->setDuration(500);
-               animation->setStartValue(QPoint(0, 0));
-               animation->setEndValue(QPoint(-width(), 0));
-               animation->start(QAbstractAnimation::DeleteWhenStopped);
-               m_stackedLayout->setCurrentWidget(nextWidget);
-               nextWidget->setGeometry(width(), 0, width(), height());
-               QPropertyAnimation *animation2 = new QPropertyAnimation(nextWidget, "pos");
-               animation2->setDuration(500);
-               animation2->setStartValue(QPoint(width(), 0));
-               animation2->setEndValue(QPoint(0, 0));
-               animation2->start(QAbstractAnimation::DeleteWhenStopped);
-           }
-       }
-       // 保存当前位置
-       m_startPosX = m_curPosX;
-
-       QWidget::mouseMoveEvent(event);
-}
-
-void Widget::mouseReleaseEvent(QMouseEvent *event)
-{
-    // 鼠标释放事件
-        m_startPosX = 0;
-        m_curPosX = 0;
-        QWidget::mouseReleaseEvent(event);
 }
 
 void Widget::keyPressEvent(QKeyEvent *event)
@@ -686,11 +623,11 @@ void Widget::on_reminder6_clicked()
     }
 }
 
-
+#if 1
 void Widget::checkKeys()
 {
     QList<uint8_t> pinsToCheck = {15, 104, 114}; // 检测的按键引脚,分别对应GPIO0_B7,GPIO3_B0,GPIO3_C2
-        QList<uint8_t> pressed = gpio->KeyValGet(pinsToCheck);
+        QList<uint8_t> pressed = gpio.KeyValGet(pinsToCheck);
 
         if (!pressed.isEmpty()) {
             pendingKeys = pressed;  // 记录可能按下的按键
@@ -700,7 +637,7 @@ void Widget::checkKeys()
 
 void Widget::debounceCheck()
 {
-    QList<uint8_t> confirmed = gpio->KeyValGet(pendingKeys);
+    QList<uint8_t> confirmed = gpio.KeyValGet(pendingKeys);
 
     if (!confirmed.isEmpty()) {
         qDebug() << "Confirmed keys pressed:" << confirmed;
@@ -708,15 +645,54 @@ void Widget::debounceCheck()
         for (uint8_t pin : confirmed) {
             if (pin == 15) {
                 qDebug() << "Button 15 pressed!" << endl;
+                focusNextPrevChild(true); // 自动切换到下一个控件
             }
             if (pin == 104) {
                 qDebug() << "Button 104 pressed!" << endl;
+                focusNextPrevChild(false); // 自动切换到上一个控件
             }
             if (pin == 114) {
                 qDebug() << "Button 114 pressed!" << endl;
+                qDebug() << "key enter" << endl;
+                this->foucs = QApplication::focusWidget();
+                if(this->foucs)
+                {
+                    qDebug() << this->foucs->objectName() << endl;
+                    if (QPushButton *button = qobject_cast<QPushButton*>(this->foucs))
+                    {
+                        button->animateClick(); // 视觉反馈 + 触发 click()
+                    }
+                    else if(QCheckBox *checkbox = qobject_cast<QCheckBox*>(this->foucs))
+                    {
+                        checkbox->animateClick();
+                    }
+                    else if(QRadioButton *checkbox = qobject_cast<QRadioButton*>(this->foucs))
+                    {
+                        checkbox->animateClick();
+                    }
+                }
             }
         }
     }
 
     pendingKeys.clear(); // 清空待确认按键
+}
+#endif
+
+void Widget::on_pushButton_3_clicked()
+{
+    if(ui->pushButton_3->isChecked())
+    {
+        ui->pushButton_3->setText("关闭");
+        ui->humidifierstatus->setText("开启");
+        ui->humidifierstatus->setStyleSheet("color: rgb(0, 255, 127);");
+        serialPort->write("humidifier:true");
+    }
+    else
+    {
+        ui->pushButton_3->setText("开启");
+        ui->humidifierstatus->setText("关闭");
+        ui->humidifierstatus->setStyleSheet("color: rgb(255, 0, 0);");
+        serialPort->write("humidifier:falsee");
+    }
 }
