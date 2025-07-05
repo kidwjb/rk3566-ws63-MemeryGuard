@@ -9,6 +9,8 @@
 #include <QKeyEvent>
 #include <QVBoxLayout>
 #include <QRadioButton>
+#include <QPointer>
+#include <QDialog>
 #include "marqueewidget.h"
 #include <QThread>
 #include "game.h"
@@ -36,6 +38,10 @@ Widget::Widget(QWidget *parent)
     }
     //每当串口收到新数据时，就自动执行 readData() 函数来处理这些数据
     connect(serialPort,SIGNAL(readyRead()),this,SLOT(readData()));
+
+    //播放器设置
+    pPlayer = new QMediaPlayer;
+
 #if 1
     keyTimer = new QTimer(this);
     // 连接定时器超时信号到检测函数
@@ -89,6 +95,8 @@ Widget::Widget(QWidget *parent)
         "晨光已爬上窗台，像您年轻时的笑颜",
         "每次做完菜要记得关火噢"
     });
+
+    //阴影设置
     ui->frame->setGraphicsEffect(shadowBackSet());
     ui->frame_10->setGraphicsEffect(shadowBackSet());
     ui->enviroment->setGraphicsEffect(shadowBackSet());
@@ -96,6 +104,7 @@ Widget::Widget(QWidget *parent)
     ui->game->setGraphicsEffect(shadowBackSet());
     ui->RFID->setGraphicsEffect(shadowBackSet());
 
+    //页面设置
     m_stackedLayout = new QStackedLayout(this);
     m_stackedLayout->addWidget(ui->widget_3);
     gameUI = new game(this,serialPort,this);
@@ -194,6 +203,15 @@ void Widget::readData()
         value = static_cast<quint8>(data.at(2));
         value = value * 2 / 3;
         ui->label_32->setText(QString::number(value));
+        value = static_cast<quint8>(data.at(0));
+        if(value == 0)
+        {
+            ui->label_38->setText("无人");
+        }
+        else
+        {
+            ui->label_38->setText("有人");
+        }
     }
     else if(header == 'E')//烟雾
     {
@@ -352,21 +370,34 @@ void Widget::checkReminders()
 //视频播放器
 void Widget::on_pushButton_clicked()
 {
-#if 0
-    QString fileName = "Test.mp4";
-        if (fileName.isEmpty()) return;
+    // 使用 QPointer 管理窗口指针，防止悬空
+    QPointer<QDialog> videoDialog = new QDialog(this);
+    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
+    videoDialog->resize(1600, 1000); // 设置默认大小
 
-        // 构造命令参数
-        QStringList args;
-        args << fileName;  // 只需传入文件名，gst-play-1.0 会自动播放
+    // 创建视频显示控件
+    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
+    videoWidget->resize(videoDialog->size());
 
-        // 启动 gst-play-1.0 进程
-        process->start("gst-play-1.0", args);
+    // 设置视频输出到新窗口
+    pPlayer->setVideoOutput(videoWidget);
 
-        if (!process->waitForStarted()) {
-            QMessageBox::critical(this, "错误", "无法启动 gst-play-1.0 播放器");
+    // 连接媒体状态变化信号，判断是否播放结束
+    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
+            videoDialog->close(); // 视频播放结束，关闭窗口
         }
-#endif
+    });
+
+    QUrl file = QUrl::fromLocalFile("/root/videos/aaa.mp4");
+    qDebug() << file <<endl;
+    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
+
+    // 显示窗口
+    videoDialog->show();
+
+    // 开始播放
+    pPlayer->play();
 
 }
 
