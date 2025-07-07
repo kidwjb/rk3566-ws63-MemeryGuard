@@ -55,5 +55,6 @@
         <file>pics/checkstand.png</file>
         <file>icons/check.png</file>
         <file>icons/i-huimfilter.png</file>
+        <file>icons/video.png</file>
     </qresource>
 </RCC>

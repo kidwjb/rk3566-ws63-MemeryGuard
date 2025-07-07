@@ -20,12 +20,14 @@ SOURCES += \
     gpio.cpp \
     main.cpp \
     marqueewidget.cpp \
+    palyer.cpp \
     widget.cpp
 
 HEADERS += \
     game.h \
     gpio.h \
     marqueewidget.h \
+    palyer.h \
     widget.h
 
 FORMS += \

@@ -152,7 +152,9 @@ background-color: #ffffff;
        <property name="font">
         <font>
          <family>微软雅黑</family>
-         <pointsize>30</pointsize>
+         <pointsize>50</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
         </font>
        </property>
        <property name="text">
@@ -187,6 +189,8 @@ background-color: #ffffff;
            <font>
             <family>微软雅黑</family>
             <pointsize>40</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
            </font>
           </property>
           <property name="text">
@@ -225,6 +229,8 @@ background-color: #ffffff;
            <font>
             <family>微软雅黑</family>
             <pointsize>40</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
            </font>
           </property>
           <property name="text">
@@ -263,6 +269,8 @@ background-color: #ffffff;
            <font>
             <family>微软雅黑</family>
             <pointsize>40</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
            </font>
           </property>
           <property name="text">
@@ -385,6 +393,8 @@ border-radius: 10px;
           <font>
            <family>微软雅黑</family>
            <pointsize>30</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
           </font>
          </property>
          <property name="styleSheet">

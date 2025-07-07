@@ -54,11 +54,47 @@ game::game(QWidget *parent, QSerialPort *serialPort, Widget *parentWidgetPtr) :
     // 连接 Widget 的信号到 Game 的槽函数
     connect(parentWidget, &Widget::newDataAvailable, this, &game::onNewData);
 
+    ui->gameBackground->setGraphicsEffect(shadowSet(0));
+    ui->button->setGraphicsEffect(shadowSet(0));
+    ui->button_2->setGraphicsEffect(shadowSet(0));
+    ui->button_3->setGraphicsEffect(shadowSet(0));
+
+    ui->pushButton->setGraphicsEffect(shadowSet(1));
+    ui->frame_3->setGraphicsEffect(shadowSet(1));
+
 }
 
 game::~game()
 {
     delete ui;
+}
+
+QGraphicsDropShadowEffect *game::shadowSet(bool choice)
+{
+    if(choice == 0)
+    {
+        //设置阴影特效
+        //创建特效对象
+        QGraphicsDropShadowEffect *shadow_effect = new QGraphicsDropShadowEffect(this);
+        //设置偏移量，x轴，y轴
+        shadow_effect->setOffset(2, 2);
+        //设置阴影颜色和透明度
+        shadow_effect->setColor(QColor(125, 125, 125, 200));
+        //设置阴影外射的尺寸
+        shadow_effect->setBlurRadius(10);
+
+        return shadow_effect;
+    }
+    else
+    {
+        QGraphicsDropShadowEffect* shadow = new QGraphicsDropShadowEffect;
+
+        shadow->setBlurRadius(30);     // 极致模糊
+        shadow->setOffset(0, 8);       // 更夸张的偏移
+        shadow->setColor(QColor(0, 0, 0, 160)); // 几乎半透明黑
+
+        return shadow;
+    }
 }
 
 QWidget *game::getGameWidget()

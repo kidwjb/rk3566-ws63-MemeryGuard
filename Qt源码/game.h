@@ -24,6 +24,8 @@ public:
     explicit game(QWidget *parent = nullptr,QSerialPort *serialPort = nullptr,Widget *parentWidgetPtr = nullptr);
     ~game();
 
+    QGraphicsDropShadowEffect *shadowSet(bool choice);
+
     QWidget *getGameWidget();
 
     void dateInit(QDateTime *nowTime);

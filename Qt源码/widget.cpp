@@ -22,6 +22,7 @@ Widget::Widget(QWidget *parent)
     , ui(new Ui::Widget)
 {
     ui->setupUi(this);
+    this->resize(QSize(2256,1504));
     process = new QProcess(this);
     serialPort = new QSerialPort(this);
     serialPort->setPortName("ttyS3");
@@ -40,7 +41,11 @@ Widget::Widget(QWidget *parent)
     connect(serialPort,SIGNAL(readyRead()),this,SLOT(readData()));
 
     //播放器设置
-    pPlayer = new QMediaPlayer;
+    pPlayer = new QMediaPlayer(this);
+    //自定义播放类
+    my_player = new myPalyer(this);
+    connect(my_player,&myPalyer::thumbnailGenerated,this,&Widget::updateVideoIcon);
+    my_player->getFilesInDirectory("./videos");
 
 #if 1
     keyTimer = new QTimer(this);
@@ -96,6 +101,11 @@ Widget::Widget(QWidget *parent)
         "每次做完菜要记得关火噢"
     });
 
+    // 初始化GStreamer进程
+    //gstProcess = new QProcess(this);
+    videoProcess = new QProcess(this);  // 初始化
+    audioProcess = new QProcess(this);
+
     //阴影设置
     ui->frame->setGraphicsEffect(shadowBackSet());
     ui->frame_10->setGraphicsEffect(shadowBackSet());
@@ -103,6 +113,23 @@ Widget::Widget(QWidget *parent)
     ui->frame_2->setGraphicsEffect(shadowBackSet());
     ui->game->setGraphicsEffect(shadowBackSet());
     ui->RFID->setGraphicsEffect(shadowBackSet());
+    ui->pushButton_2->setGraphicsEffect(shadowBackSet());
+    ui->pushButton_3->setGraphicsEffect(shadowBackSet());
+    ui->pushButton->setGraphicsEffect(shadowBackSet());
+    ui->wendu->setGraphicsEffect(shadowBackSet());
+    ui->radar->setGraphicsEffect(shadowBackSet());
+    ui->air->setGraphicsEffect(shadowBackSet());
+    ui->humidifier->setGraphicsEffect(shadowBackSet());
+    ui->frame_13->setGraphicsEffect(shadowBackSet());
+    ui->pushButton_12->setGraphicsEffect(shadowBackSet());
+    ui->pushButton_11->setGraphicsEffect(shadowBackSet());
+
+    ui->pushButton_4->setGraphicsEffect(createShadowEffect());
+    ui->pushButton_5->setGraphicsEffect(createShadowEffect());
+    ui->pushButton_6->setGraphicsEffect(createShadowEffect());
+    ui->pushButton_7->setGraphicsEffect(createShadowEffect());
+    ui->pushButton_8->setGraphicsEffect(createShadowEffect());
+    ui->pushButton_9->setGraphicsEffect(createShadowEffect());
 
     //页面设置
     m_stackedLayout = new QStackedLayout(this);
@@ -110,6 +137,8 @@ Widget::Widget(QWidget *parent)
     gameUI = new game(this,serialPort,this);
     m_stackedLayout->addWidget(gameUI->getGameWidget());
     gameUI->dateInit(&m_customTime);
+    m_stackedLayout->addWidget(ui->PlayUI);
+    m_stackedLayout->addWidget(ui->shoot);
 
     Widget::getTodoList();
     Widget::checkReminders();
@@ -265,6 +294,11 @@ void Widget::readData()
         if(data == "home")
         {
             m_stackedLayout->setCurrentIndex(0);
+            if(m_stackedLayout->currentIndex() == 1)//如果在训练界面，没有说结束训练或情景模拟直接喊回到主界面
+            {
+                gameUI->buttonClick();
+                gameUI->SenceCliked();
+            }
         }
         else if(data == "train")
         {
@@ -272,37 +306,60 @@ void Widget::readData()
         }
         else if(data == "start" || data == "end")
         {
-            gameUI->buttonClick();
+            if(m_stackedLayout->currentIndex() == 1)//确保只在训练界面触发
+            {
+                gameUI->buttonClick();
+            }
         }
         else if(data == "vedio")
         {
-            ui->pushButton->animateClick();
+            if(m_stackedLayout->currentIndex() == 0)//确保只在主界面触发
+            {
+                ui->pushButton->animateClick();
+            }
         }
         else if(data == "senceStart" || data == "senceEnd")
         {
-            gameUI->SenceCliked();
+            if(m_stackedLayout->currentIndex() == 1)//确保只在训练界面触发
+            {
+                gameUI->SenceCliked();
+            }
         }
         else if(data == "daily")
         {
-            gameUI->dailyClick();
+            if(m_stackedLayout->currentIndex() == 1)//确保只在训练界面触发
+            {
+                gameUI->dailyClick();
+            }
         }
         else if(data == "meat")
         {
-            gameUI->meatClick();
+            if(m_stackedLayout->currentIndex() == 1)//确保只在训练界面触发
+            {
+                gameUI->meatClick();
+            }
         }
         else if(data == "fruilt")
         {
-            gameUI->fruiltClick();
+            if(m_stackedLayout->currentIndex() == 1)//确保只在训练界面触发
+            {
+                gameUI->fruiltClick();
+            }
         }
         else if(data == "pack")
         {
-            gameUI->packClick();
+            if(m_stackedLayout->currentIndex() == 1)//确保只在训练界面触发
+            {
+                gameUI->packClick();
+            }
         }
         else if(data == "exit")
         {
-            gameUI->exitButtonClick();
+            if(m_stackedLayout->currentIndex() == 1)//确保只在训练界面触发
+            {
+                gameUI->exitButtonClick();
+            }
         }
-
     }
     else if(header == 'Y')//语音控制
     {
@@ -311,6 +368,35 @@ void Widget::readData()
             ui->pushButton_3->animateClick();
         }
     }
+    else if(header == 'X')//语音控制
+    {
+        if(m_stackedLayout->currentIndex() == 2)//确保只在播放界面触发
+        {
+            if(data.startsWith("video"))
+            {
+                QList<QPushButton *> button = {
+                    ui->pushButton_4,ui->pushButton_5,ui->pushButton_6,
+                    ui->pushButton_7,ui->pushButton_8,ui->pushButton_9
+                };
+                QString suffix = data.mid(5);
+                uint8_t num = suffix.toUInt();
+                qDebug() << num << endl;
+                button[num - 1]->animateClick();
+            }
+        }
+
+        else if(data == "record")
+        {
+            if(m_stackedLayout->currentIndex() == 0)
+            {
+                serialPort->write("startRecord");
+                QTimer::singleShot(4000, this, [this]() {
+                    ui->pushButton_12->animateClick();
+                });
+            }
+        }
+    }
+
     else
     {
         serialBuffer.append(arr); // 将数据追加到共享缓冲区
@@ -370,6 +456,7 @@ void Widget::checkReminders()
 //视频播放器
 void Widget::on_pushButton_clicked()
 {
+#if 0
     // 使用 QPointer 管理窗口指针，防止悬空
     QPointer<QDialog> videoDialog = new QDialog(this);
     videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
@@ -398,10 +485,11 @@ void Widget::on_pushButton_clicked()
 
     // 开始播放
     pPlayer->play();
-
+#endif
+    m_stackedLayout->setCurrentIndex(2);
 }
 
-//阴影设置
+//阴影设置(白色背景)
 QGraphicsDropShadowEffect *Widget::shadowBackSet()
 {
     //设置阴影特效
@@ -415,6 +503,19 @@ QGraphicsDropShadowEffect *Widget::shadowBackSet()
     shadow_effect->setBlurRadius(10);
 
     return shadow_effect;
+}
+
+//阴影设置（深色背景）
+QGraphicsDropShadowEffect *Widget::createShadowEffect()
+{
+    QGraphicsDropShadowEffect* shadow = new QGraphicsDropShadowEffect;
+
+    shadow->setBlurRadius(30);     // 极致模糊
+    shadow->setOffset(0, 8);       // 更夸张的偏移
+    shadow->setColor(QColor(0, 0, 0, 160)); // 几乎半透明黑
+
+    return shadow;
+
 }
 
 void Widget::keyPressEvent(QKeyEvent *event)
@@ -708,6 +809,42 @@ void Widget::debounceCheck()
 
     pendingKeys.clear(); // 清空待确认按键
 }
+
+void Widget::mergeAudioVideo()
+{
+    if (!QFile::exists(videoFile) || !QFile::exists(audioFile)) {
+        QMessageBox::warning(this, "警告", "音视频文件缺失，无法合并");
+        return;
+    }
+    QString outputFile = QString("./videos/output_%1.mp4").arg(QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss"));
+    // 构建 FFmpeg 命令
+    QStringList ffmpegArgs;
+    ffmpegArgs << "-i" << videoFile << "-i" << audioFile
+               << "-c:v" << "copy" << "-c:a" << "aac" << "-b:a" << "128k"
+               << "-map" << "0:v" << "-map" << "1:a" << outputFile;
+
+    QProcess ffmpegProcess;
+    ffmpegProcess.start("ffmpeg", ffmpegArgs);
+    if (!ffmpegProcess.waitForStarted()) {
+        QMessageBox::critical(this, "错误", "FFmpeg 启动失败");
+        return;
+    }
+    ffmpegProcess.waitForFinished(-1);
+
+    // 清理临时文件
+    QFile::remove(videoFile);
+    QFile::remove(audioFile);
+
+    if (QFile::exists(outputFile)) {
+        //QMessageBox::information(this, "完成", "录制已完成，输出文件: " + outputFile);
+        m_stackedLayout->setCurrentIndex(0);
+        this->resize(QSize(2256,1504));
+        my_player->getFilesInDirectory("./videos");
+    }
+    else {
+        QMessageBox::critical(this, "错误", "合并失败，请检查 FFmpeg 日志");
+    }
+}
 #endif
 
 void Widget::on_pushButton_3_clicked()
@@ -726,4 +863,340 @@ void Widget::on_pushButton_3_clicked()
         ui->humidifierstatus->setStyleSheet("color: rgb(255, 0, 0);");
         serialPort->write("humidifier:falsee");
     }
+}
+
+void Widget::updateVideoIcon(const QString &videoPath,const QString &storagePath)
+{
+    QList<QLabel *>label = {
+        ui->video1,ui->video2,ui->video3,
+        ui->video4,ui->video5,ui->video6
+    };
+    QList<QFrame *>frame = {
+        ui->frame_14,ui->frame_16,ui->frame_17,
+        ui->frame_18,ui->frame_19,ui->frame_20,
+    };
+    if(my_player->i < my_player->videoCount)
+    {
+        if (QFile::exists(storagePath)) {
+            QPixmap pixmap(storagePath);
+            if (!pixmap.isNull()) {
+                label[my_player->i]->setPixmap(pixmap.scaled(label[my_player->i]->size(), Qt::IgnoreAspectRatio));
+                frame[my_player->i]->setStyleSheet("border-radius: 20px;"
+                                                   "border-image: url(:/icons/play.png);");
+                this->videoPath[my_player->i] = videoPath;
+            } else {
+                label[my_player->i]->setText("invalid image");
+            }
+        } else {
+            label[my_player->i]->setText("file not exist");
+        }
+        my_player->i++;
+    }
+}
+
+void Widget::on_pushButton_4_clicked()
+{
+    // 使用 QPointer 管理窗口指针，防止悬空
+    QPointer<QDialog> videoDialog = new QDialog(this);
+    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
+    videoDialog->resize(1600, 1000); // 设置默认大小
+
+    // 创建视频显示控件
+    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
+    videoWidget->resize(videoDialog->size());
+
+    // 设置视频输出到新窗口
+    pPlayer->setVideoOutput(videoWidget);
+
+    // 连接媒体状态变化信号，判断是否播放结束
+    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
+            videoDialog->close(); // 视频播放结束，关闭窗口
+        }
+    });
+
+    QUrl file = QUrl::fromLocalFile(this->videoPath[0]);
+    qDebug() << file <<endl;
+    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
+
+    // 显示窗口
+    videoDialog->show();
+
+    // 开始播放
+    pPlayer->play();
+}
+
+void Widget::on_pushButton_5_clicked()
+{
+    // 使用 QPointer 管理窗口指针，防止悬空
+    QPointer<QDialog> videoDialog = new QDialog(this);
+    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
+    videoDialog->resize(1600, 1000); // 设置默认大小
+
+    // 创建视频显示控件
+    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
+    videoWidget->resize(videoDialog->size());
+
+    // 设置视频输出到新窗口
+    pPlayer->setVideoOutput(videoWidget);
+
+    // 连接媒体状态变化信号，判断是否播放结束
+    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
+            videoDialog->close(); // 视频播放结束，关闭窗口
+        }
+    });
+
+    QUrl file = QUrl::fromLocalFile(this->videoPath[1]);
+    qDebug() << file <<endl;
+    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
+
+    // 显示窗口
+    videoDialog->show();
+
+    // 开始播放
+    pPlayer->play();
+}
+
+void Widget::on_pushButton_6_clicked()
+{
+    // 使用 QPointer 管理窗口指针，防止悬空
+    QPointer<QDialog> videoDialog = new QDialog(this);
+    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
+    videoDialog->resize(1600, 1000); // 设置默认大小
+
+    // 创建视频显示控件
+    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
+    videoWidget->resize(videoDialog->size());
+
+    // 设置视频输出到新窗口
+    pPlayer->setVideoOutput(videoWidget);
+
+    // 连接媒体状态变化信号，判断是否播放结束
+    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
+            videoDialog->close(); // 视频播放结束，关闭窗口
+        }
+    });
+
+    QUrl file = QUrl::fromLocalFile(this->videoPath[2]);
+    qDebug() << file <<endl;
+    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
+
+    // 显示窗口
+    videoDialog->show();
+
+    // 开始播放
+    pPlayer->play();
+}
+
+void Widget::on_pushButton_7_clicked()
+{
+    // 使用 QPointer 管理窗口指针，防止悬空
+    QPointer<QDialog> videoDialog = new QDialog(this);
+    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
+    videoDialog->resize(1600, 1000); // 设置默认大小
+
+    // 创建视频显示控件
+    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
+    videoWidget->resize(videoDialog->size());
+
+    // 设置视频输出到新窗口
+    pPlayer->setVideoOutput(videoWidget);
+
+    // 连接媒体状态变化信号，判断是否播放结束
+    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
+            videoDialog->close(); // 视频播放结束，关闭窗口
+        }
+    });
+
+    QUrl file = QUrl::fromLocalFile(this->videoPath[3]);
+    qDebug() << file <<endl;
+    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
+
+    // 显示窗口
+    videoDialog->show();
+
+    // 开始播放
+    pPlayer->play();
+}
+
+void Widget::on_pushButton_8_clicked()
+{
+    // 使用 QPointer 管理窗口指针，防止悬空
+    QPointer<QDialog> videoDialog = new QDialog(this);
+    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
+    videoDialog->resize(1600, 1000); // 设置默认大小
+
+    // 创建视频显示控件
+    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
+    videoWidget->resize(videoDialog->size());
+
+    // 设置视频输出到新窗口
+    pPlayer->setVideoOutput(videoWidget);
+
+    // 连接媒体状态变化信号，判断是否播放结束
+    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
+            videoDialog->close(); // 视频播放结束，关闭窗口
+        }
+    });
+
+    QUrl file = QUrl::fromLocalFile(this->videoPath[4]);
+    qDebug() << file <<endl;
+    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
+
+    // 显示窗口
+    videoDialog->show();
+
+    // 开始播放
+    pPlayer->play();
+}
+
+void Widget::on_pushButton_9_clicked()
+{
+    // 使用 QPointer 管理窗口指针，防止悬空
+    QPointer<QDialog> videoDialog = new QDialog(this);
+    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
+    videoDialog->resize(1600, 1000); // 设置默认大小
+
+    // 创建视频显示控件
+    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
+    videoWidget->resize(videoDialog->size());
+
+    // 设置视频输出到新窗口
+    pPlayer->setVideoOutput(videoWidget);
+
+    // 连接媒体状态变化信号，判断是否播放结束
+    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
+            videoDialog->close(); // 视频播放结束，关闭窗口
+        }
+    });
+
+    QUrl file = QUrl::fromLocalFile(this->videoPath[5]);
+    qDebug() << file <<endl;
+    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
+
+    // 显示窗口
+    videoDialog->show();
+
+    // 开始播放
+    pPlayer->play();
+}
+
+void Widget::on_pushButton_10_clicked()
+{
+    m_stackedLayout->setCurrentIndex(0);
+}
+
+//开始录制视频
+void Widget::on_pushButton_12_clicked()
+{
+    m_stackedLayout->setCurrentIndex(3);
+#if 0
+    QString pipeline = "gst-launch-1.0 v4l2src device=/dev/video0 ! \
+            video/x-raw,width=1920,height=1080,framerate=30/1 ! \
+            tee name=t \
+            t. ! queue ! videoconvert ! mpph264enc ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=./videos/output.ts \
+            t. ! queue ! videoconvert ! autovideosink";
+
+    // 启动GStreamer管道
+    gstProcess->start(pipeline);
+
+    if (!gstProcess->waitForStarted()) {
+        QMessageBox::critical(this, "错误", "无法启动GStreamer管道！");
+        return;
+    }
+
+    QTimer::singleShot(2000, this, [this]() {
+        // 强制恢复焦点
+        this->activateWindow();          // 激活主窗口
+        this->setFocus();                // 设置焦点
+        ui->pushButton_11->setFocus();         // 如果你想让焦点回到按钮上
+        this->resize(QSize(500,250));
+    });
+#endif
+    // 防止重复启动 ✅
+    if (videoProcess->state() == QProcess::Running ||
+        audioProcess->state() == QProcess::Running) {
+        QMessageBox::warning(this, "警告", "录制已在进行中，请先停止");
+        return;
+    }
+
+    // 清理旧文件
+    QFile::remove(videoFile);
+    QFile::remove(audioFile);
+    //QFile::remove(outputFile);
+
+    // 启动视频录制 ✅
+    QStringList videoArgs;
+    videoArgs << "v4l2src" << "device=/dev/video0"
+              << "!" << "video/x-raw,width=1920,height=1080,framerate=30/1"
+              << "!" << "tee" << "name=t"
+              << "t." << "!" << "queue" << "!" << "videoconvert" << "!" << "mpph264enc"
+              << "!" << "h264parse" << "config-interval=-1"
+              << "!" << "mpegtsmux"
+              << "!" << "filesink" << "location=" + videoFile
+              << "t." << "!" << "queue" << "!" << "videoconvert" << "!" << "autovideosink";
+
+    videoProcess->start("gst-launch-1.0", videoArgs);
+    if (!videoProcess->waitForStarted()) {
+        QMessageBox::critical(this, "错误", "视频录制启动失败: " + videoProcess->errorString());
+        return;
+    }
+
+    // 启动音频录制 ✅
+    QStringList audioArgs;
+    audioArgs << "-c" << "2"
+              << "-r" << "44100"
+              << "-f" << "S16_LE"
+              << audioFile;
+
+    audioProcess->start("arecord", audioArgs);
+    if (!audioProcess->waitForStarted()) {
+        QMessageBox::critical(this, "错误", "音频录制启动失败: " + audioProcess->errorString());
+        videoProcess->kill();
+        return;
+    }
+
+    QTimer::singleShot(2000, this, [this]() {
+        // 强制恢复焦点
+        this->activateWindow();          // 激活主窗口
+        this->setFocus();                // 设置焦点
+        ui->pushButton_11->setFocus();         // 如果你想让焦点回到按钮上
+        this->resize(QSize(500,250));
+    });
+}
+
+//结束录制视频
+void Widget::on_pushButton_11_clicked()
+{
+#if 0
+    m_stackedLayout->setCurrentIndex(0);
+    this->resize(QSize(2256,1504));
+    // 发送SIGINT终止进程
+    if (gstProcess->state() == QProcess::Running) {
+        gstProcess->terminate();
+        if (!gstProcess->waitForFinished(3000)) { // 等待3秒超时
+            gstProcess->kill();
+        }
+    }
+#endif
+    // 终止录制进程 ✅
+    if (videoProcess->state() == QProcess::Running) {
+        videoProcess->terminate();
+        if (!videoProcess->waitForFinished(3000)) {
+            videoProcess->kill();  // 强制终止
+        }
+    }
+    if (audioProcess->state() == QProcess::Running) {
+        audioProcess->terminate();
+        if (!audioProcess->waitForFinished(3000)) {
+            audioProcess->kill();
+        }
+    }
+
+    mergeAudioVideo();
 }
