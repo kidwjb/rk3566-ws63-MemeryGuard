@@ -40,6 +40,9 @@ public:
     void checkKeys();
     void debounceCheck();     // 消抖检测函数
     void mergeAudioVideo();//合并音视频函数
+    void showPageIcon(uint8_t nowPageIndex);  //按页显示缩略图
+    // 获取某一行中有效数据的数量（非空字符串）
+    int countValidDataInRow(int row) const;
 
 signals:
     void newDataAvailable(); // 当有新数据时触发的信号
@@ -87,6 +90,10 @@ private slots:
 
     void on_pushButton_11_clicked();
 
+    void on_prevPage_clicked();
+
+    void on_nextPage_clicked();
+
 private:
     Ui::Widget *ui;
     QFile file;
@@ -107,7 +114,10 @@ private:
     QMediaPlayer *pPlayer;
     myPalyer *my_player;
     QString videoPath[6];
-    QVector<QVector<QString>> videoTable = QVector<QVector<QString>>(4, QVector<QString>(6, ""));
+    QVector<QVector<QString>> videoTable = QVector<QVector<QString>>(4, QVector<QString>(6, ""));//总共4页的视频表
+    QVector<QVector<QString>> thumbnailTable = QVector<QVector<QString>>(4, QVector<QString>(6, ""));//总共4页的缩略图表
+    uint8_t storageIndex = 0;//存储到第几页index
+    uint8_t pageIndex = 0;//当前在第几页index
 
     //QProcess *gstProcess;
     QProcess *videoProcess;

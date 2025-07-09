@@ -130,6 +130,8 @@ Widget::Widget(QWidget *parent)
     ui->pushButton_7->setGraphicsEffect(createShadowEffect());
     ui->pushButton_8->setGraphicsEffect(createShadowEffect());
     ui->pushButton_9->setGraphicsEffect(createShadowEffect());
+    ui->nextPage->setGraphicsEffect(createShadowEffect());
+    ui->prevPage->setGraphicsEffect(createShadowEffect());
 
     //页面设置
     m_stackedLayout = new QStackedLayout(this);
@@ -456,36 +458,7 @@ void Widget::checkReminders()
 //视频播放器
 void Widget::on_pushButton_clicked()
 {
-#if 0
-    // 使用 QPointer 管理窗口指针，防止悬空
-    QPointer<QDialog> videoDialog = new QDialog(this);
-    videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
-    videoDialog->resize(1600, 1000); // 设置默认大小
-
-    // 创建视频显示控件
-    QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
-    videoWidget->resize(videoDialog->size());
-
-    // 设置视频输出到新窗口
-    pPlayer->setVideoOutput(videoWidget);
-
-    // 连接媒体状态变化信号，判断是否播放结束
-    connect(pPlayer, &QMediaPlayer::mediaStatusChanged, this, [videoDialog](QMediaPlayer::MediaStatus status) {
-        if (status == QMediaPlayer::EndOfMedia && videoDialog) {
-            videoDialog->close(); // 视频播放结束，关闭窗口
-        }
-    });
-
-    QUrl file = QUrl::fromLocalFile("/root/videos/aaa.mp4");
-    qDebug() << file <<endl;
-    pPlayer->setMedia(file); // 直接设置媒体，跳过播放列表
-
-    // 显示窗口
-    videoDialog->show();
-
-    // 开始播放
-    pPlayer->play();
-#endif
+    showPageIcon(0);//显示第1页
     m_stackedLayout->setCurrentIndex(2);
 }
 
@@ -809,6 +782,7 @@ void Widget::debounceCheck()
 
     pendingKeys.clear(); // 清空待确认按键
 }
+#endif
 
 void Widget::mergeAudioVideo()
 {
@@ -845,7 +819,62 @@ void Widget::mergeAudioVideo()
         QMessageBox::critical(this, "错误", "合并失败，请检查 FFmpeg 日志");
     }
 }
-#endif
+
+void Widget::showPageIcon(uint8_t nowPageIndex)
+{
+    QList<QLabel *>label = {
+        ui->video1,ui->video2,ui->video3,
+        ui->video4,ui->video5,ui->video6
+    };
+    QList<QFrame *>frame = {
+        ui->frame_14,ui->frame_16,ui->frame_17,
+        ui->frame_18,ui->frame_19,ui->frame_20,
+    };
+    uint8_t i = 0;
+    QString showPage = "第%1页";
+    ui->label_35->setText(showPage.arg(nowPageIndex + 1));
+    //每次进入界面清空上一次显示
+    for(i = 0;i < 6;i++)
+    {
+        label[i]->setPixmap(QPixmap());
+        frame[i]->setStyleSheet("border-radius: 20px;");
+        this->videoPath[i] = "";
+    }
+    for(i = 0;i < countValidDataInRow(nowPageIndex);i++)
+    {
+        if (QFile::exists(thumbnailTable[nowPageIndex][i])) {
+            QPixmap pixmap(thumbnailTable[nowPageIndex][i]);
+            if (!pixmap.isNull()) {
+                label[i]->setPixmap(pixmap.scaled(label[i]->size(), Qt::IgnoreAspectRatio));
+                frame[i]->setStyleSheet("border-radius: 20px;"
+                                        "border-image: url(:/icons/play.png);");
+                this->videoPath[i] = videoTable[nowPageIndex][i];
+            } else {
+                label[i]->setText("invalid image");
+            }
+        } else {
+            label[i]->setText("file not exist");
+        }
+    }
+}
+
+int Widget::countValidDataInRow(int row) const
+{
+    if (row < 0 || row >= videoTable.size()) {
+        return 0;  // 行索引无效，返回0
+    }
+
+    int count = 0;
+    const QVector<QString>& cells = videoTable[row];
+    for (const QString& cell : cells) {
+        if (!cell.isEmpty()) {
+            ++count;
+        }
+    }
+
+    return count;
+}
+
 
 void Widget::on_pushButton_3_clicked()
 {
@@ -867,30 +896,15 @@ void Widget::on_pushButton_3_clicked()
 
 void Widget::updateVideoIcon(const QString &videoPath,const QString &storagePath)
 {
-    QList<QLabel *>label = {
-        ui->video1,ui->video2,ui->video3,
-        ui->video4,ui->video5,ui->video6
-    };
-    QList<QFrame *>frame = {
-        ui->frame_14,ui->frame_16,ui->frame_17,
-        ui->frame_18,ui->frame_19,ui->frame_20,
-    };
     if(my_player->i < my_player->videoCount)
     {
-        if (QFile::exists(storagePath)) {
-            QPixmap pixmap(storagePath);
-            if (!pixmap.isNull()) {
-                label[my_player->i]->setPixmap(pixmap.scaled(label[my_player->i]->size(), Qt::IgnoreAspectRatio));
-                frame[my_player->i]->setStyleSheet("border-radius: 20px;"
-                                                   "border-image: url(:/icons/play.png);");
-                this->videoPath[my_player->i] = videoPath;
-            } else {
-                label[my_player->i]->setText("invalid image");
-            }
-        } else {
-            label[my_player->i]->setText("file not exist");
-        }
+        videoTable[storageIndex][my_player->i] = videoPath;
+        thumbnailTable[storageIndex][my_player->i] = storagePath;
         my_player->i++;
+        if(my_player->i % 6 == 0)
+        {
+            storageIndex++;
+        }
     }
 }
 
@@ -1199,4 +1213,30 @@ void Widget::on_pushButton_11_clicked()
     }
 
     mergeAudioVideo();
+}
+
+void Widget::on_prevPage_clicked()
+{
+    if(pageIndex == 0)//如果在第1页就不能切上一页
+    {
+
+    }
+    else
+    {
+        pageIndex--;
+        showPageIcon(pageIndex);
+    }
+}
+
+void Widget::on_nextPage_clicked()
+{
+    if(pageIndex == 3)//如果在第4页就不能切下一页
+    {
+
+    }
+    else
+    {
+        pageIndex++;
+        showPageIcon(pageIndex);
+    }
 }

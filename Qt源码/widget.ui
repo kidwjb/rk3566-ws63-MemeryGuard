@@ -2530,6 +2530,76 @@ background-color: rgb(27, 36, 51);</string>
      <string>主界面</string>
     </property>
    </widget>
+   <widget class="QPushButton" name="prevPage">
+    <property name="geometry">
+     <rect>
+      <x>810</x>
+      <y>1380</y>
+      <width>191</width>
+      <height>81</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>微软雅黑</family>
+      <pointsize>20</pointsize>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">border-radius: 10px;
+background-color: rgb(21, 100, 237);
+color: rgb(255, 255, 255);</string>
+    </property>
+    <property name="text">
+     <string>上一页</string>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="nextPage">
+    <property name="geometry">
+     <rect>
+      <x>1260</x>
+      <y>1380</y>
+      <width>191</width>
+      <height>81</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>微软雅黑</family>
+      <pointsize>20</pointsize>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">border-radius: 10px;
+background-color: rgb(21, 100, 237);
+color: rgb(255, 255, 255);</string>
+    </property>
+    <property name="text">
+     <string>下一页</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_35">
+    <property name="geometry">
+     <rect>
+      <x>1050</x>
+      <y>1380</y>
+      <width>161</width>
+      <height>81</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>微软雅黑</family>
+      <pointsize>15</pointsize>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: rgb(156, 163, 175);</string>
+    </property>
+    <property name="text">
+     <string>a</string>
+    </property>
+   </widget>
    <zorder>pushButton_7</zorder>
    <zorder>pushButton_8</zorder>
    <zorder>pushButton_9</zorder>
@@ -2550,6 +2620,9 @@ background-color: rgb(27, 36, 51);</string>
    <zorder>video4</zorder>
    <zorder>frame_18</zorder>
    <zorder>pushButton_10</zorder>
+   <zorder>prevPage</zorder>
+   <zorder>nextPage</zorder>
+   <zorder>label_35</zorder>
   </widget>
   <widget class="QWidget" name="shoot" native="true">
    <property name="geometry">
@@ -2674,6 +2747,28 @@ color:rgb(0, 0, 0);</string>
    </layout>
   </widget>
  </widget>
+ <tabstops>
+  <tabstop>pushButton_4</tabstop>
+  <tabstop>pushButton_5</tabstop>
+  <tabstop>pushButton_6</tabstop>
+  <tabstop>pushButton_7</tabstop>
+  <tabstop>pushButton_8</tabstop>
+  <tabstop>pushButton_9</tabstop>
+  <tabstop>prevPage</tabstop>
+  <tabstop>nextPage</tabstop>
+  <tabstop>pushButton_10</tabstop>
+  <tabstop>reminder1</tabstop>
+  <tabstop>reminder2</tabstop>
+  <tabstop>reminder3</tabstop>
+  <tabstop>reminder4</tabstop>
+  <tabstop>reminder5</tabstop>
+  <tabstop>reminder6</tabstop>
+  <tabstop>pushButton_2</tabstop>
+  <tabstop>pushButton</tabstop>
+  <tabstop>pushButton_12</tabstop>
+  <tabstop>pushButton_3</tabstop>
+  <tabstop>pushButton_11</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>
