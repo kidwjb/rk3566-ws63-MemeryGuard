@@ -11,6 +11,8 @@
 #include <QRadioButton>
 #include <QPointer>
 #include <QDialog>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "marqueewidget.h"
 #include <QThread>
 #include "game.h"
@@ -106,6 +108,20 @@ Widget::Widget(QWidget *parent)
     videoProcess = new QProcess(this);  // 初始化
     audioProcess = new QProcess(this);
 
+
+    networkManager = new QNetworkAccessManager(this);
+    // 初始化定时器
+    uploadTimer = new QTimer(this);
+    pollTimer = new QTimer(this);
+
+    // 每秒上传传感器数据
+    connect(uploadTimer, &QTimer::timeout, this, &Widget::uploadSensorData);
+    uploadTimer->start(3000);
+
+    // 每秒轮询控制指令
+    connect(pollTimer, &QTimer::timeout, this, &Widget::pollControlCommands);
+    pollTimer->start(1000);
+
     //阴影设置
     ui->frame->setGraphicsEffect(shadowBackSet());
     ui->frame_10->setGraphicsEffect(shadowBackSet());
@@ -123,6 +139,8 @@ Widget::Widget(QWidget *parent)
     ui->frame_13->setGraphicsEffect(shadowBackSet());
     ui->pushButton_12->setGraphicsEffect(shadowBackSet());
     ui->pushButton_11->setGraphicsEffect(shadowBackSet());
+    ui->ergency->setGraphicsEffect(shadowBackSet());
+    ui->pushButton_15->setGraphicsEffect(shadowBackSet());
 
     ui->pushButton_4->setGraphicsEffect(createShadowEffect());
     ui->pushButton_5->setGraphicsEffect(createShadowEffect());
@@ -176,13 +194,20 @@ void Widget::readData()
     QByteArray data = arr.mid(1);
     //qDebug() << data << endl;
 
-    if(header == 'A')//温度
+    if(header == 'A')//天气预报温度
     {
-        ui->label_4->setText(QString::fromUtf8(data)); // 转换为QString
+        ui->broadcastTemp->setText(QString::fromUtf8(data)); // 转换为QString
     }
-    else if(header == 'G')//湿度
+    else if(header == 'G')//天气预报湿度
     {
-        ui->label_14->setText(QString::fromUtf8(data));
+        ui->broadcastHumi->setText(QString::fromUtf8(data));
+    }
+    else if(header == 'H')//室内湿度，温度
+    {
+        quint8 value = static_cast<quint8>(data.at(0));
+        ui->label_4->setText(QString::number(value));
+        value = static_cast<quint8>(data.at(1));
+        ui->label_14->setText(QString::number(value));
     }
     else if(header == 'B')//天气
     {
@@ -226,13 +251,13 @@ void Widget::readData()
     else if(header == 'D')//雷达
     {
         quint8 value = static_cast<quint8>(data.at(1));
-        value = value * 2 / 3;
+        //value = value * 2 / 3;
         ui->label_19->setText(QString::number(value));
         value = static_cast<quint8>(data.at(4));
-        value = value * 2 / 3;
+        //value = value * 2 / 3;
         ui->label_20->setText(QString::number(value));
         value = static_cast<quint8>(data.at(2));
-        value = value * 2 / 3;
+        //value = value * 2 / 3;
         ui->label_32->setText(QString::number(value));
         value = static_cast<quint8>(data.at(0));
         if(value == 0)
@@ -290,6 +315,11 @@ void Widget::readData()
 
             sendUncarried(); // 启动链式调用
         }
+        QTimer::singleShot(5000, this, [this]() {
+            ui->IDCard_Text->setText("");
+            ui->Bottle_Text->setText("");
+            ui->Pocket_Text->setText("");
+        });
     }
     else if(header == 'Z')//界面切换
     {
@@ -731,7 +761,7 @@ void Widget::on_reminder6_clicked()
 #if 1
 void Widget::checkKeys()
 {
-    QList<uint8_t> pinsToCheck = {15, 104, 114}; // 检测的按键引脚,分别对应GPIO0_B7,GPIO3_B0,GPIO3_C2
+    QList<uint8_t> pinsToCheck = {115, 107, 108}; // 检测的按键引脚,分别对应GPIO0_B7,GPIO3_B0,GPIO3_C2
         QList<uint8_t> pressed = gpio.KeyValGet(pinsToCheck);
 
         if (!pressed.isEmpty()) {
@@ -748,15 +778,15 @@ void Widget::debounceCheck()
         qDebug() << "Confirmed keys pressed:" << confirmed;
 
         for (uint8_t pin : confirmed) {
-            if (pin == 15) {
+            if (pin == 115) {
                 qDebug() << "Button 15 pressed!" << endl;
                 focusNextPrevChild(true); // 自动切换到下一个控件
             }
-            if (pin == 104) {
+            if (pin == 107) {
                 qDebug() << "Button 104 pressed!" << endl;
                 focusNextPrevChild(false); // 自动切换到上一个控件
             }
-            if (pin == 114) {
+            if (pin == 108) {
                 qDebug() << "Button 114 pressed!" << endl;
                 qDebug() << "key enter" << endl;
                 this->foucs = QApplication::focusWidget();
@@ -873,6 +903,24 @@ int Widget::countValidDataInRow(int row) const
     }
 
     return count;
+}
+
+void Widget::updateDeviceStatus(const QString &field, const QString &value)
+{
+    QJsonObject payload;
+    payload[field] = value;
+    QNetworkRequest request;
+    request.setUrl(QUrl("http://47.109.75.129:3000/api/device/status"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    QNetworkReply *reply = networkManager->post(request, QJsonDocument(payload).toJson());
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+            if (reply->error() == QNetworkReply::NoError) {
+                qDebug() << "设备状态更新成功";
+            } else {
+                qDebug() << "设备状态更新失败:" << reply->errorString();
+            }
+            reply->deleteLater();
+        });
 }
 
 
@@ -1109,29 +1157,7 @@ void Widget::on_pushButton_10_clicked()
 void Widget::on_pushButton_12_clicked()
 {
     m_stackedLayout->setCurrentIndex(3);
-#if 0
-    QString pipeline = "gst-launch-1.0 v4l2src device=/dev/video0 ! \
-            video/x-raw,width=1920,height=1080,framerate=30/1 ! \
-            tee name=t \
-            t. ! queue ! videoconvert ! mpph264enc ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=./videos/output.ts \
-            t. ! queue ! videoconvert ! autovideosink";
 
-    // 启动GStreamer管道
-    gstProcess->start(pipeline);
-
-    if (!gstProcess->waitForStarted()) {
-        QMessageBox::critical(this, "错误", "无法启动GStreamer管道！");
-        return;
-    }
-
-    QTimer::singleShot(2000, this, [this]() {
-        // 强制恢复焦点
-        this->activateWindow();          // 激活主窗口
-        this->setFocus();                // 设置焦点
-        ui->pushButton_11->setFocus();         // 如果你想让焦点回到按钮上
-        this->resize(QSize(500,250));
-    });
-#endif
     // 防止重复启动 ✅
     if (videoProcess->state() == QProcess::Running ||
         audioProcess->state() == QProcess::Running) {
@@ -1187,17 +1213,6 @@ void Widget::on_pushButton_12_clicked()
 //结束录制视频
 void Widget::on_pushButton_11_clicked()
 {
-#if 0
-    m_stackedLayout->setCurrentIndex(0);
-    this->resize(QSize(2256,1504));
-    // 发送SIGINT终止进程
-    if (gstProcess->state() == QProcess::Running) {
-        gstProcess->terminate();
-        if (!gstProcess->waitForFinished(3000)) { // 等待3秒超时
-            gstProcess->kill();
-        }
-    }
-#endif
     // 终止录制进程 ✅
     if (videoProcess->state() == QProcess::Running) {
         videoProcess->terminate();
@@ -1239,4 +1254,178 @@ void Widget::on_nextPage_clicked()
         pageIndex++;
         showPageIcon(pageIndex);
     }
+}
+
+void Widget::on_pushButton_13_clicked()
+{
+    if(ui->pushButton_13->isChecked())
+    {
+        ui->pushButton_13->setText("关闭");
+        ui->humidifierstatus->setText("开启");
+        ui->humidifierstatus->setStyleSheet("color: rgb(0, 255, 127);");
+        serialPort->write("light:true");
+    }
+    else
+    {
+        ui->pushButton_13->setText("开启");
+        ui->lightStatus->setText("关闭");
+        ui->lightStatus->setStyleSheet("color: rgb(255, 0, 0);");
+        serialPort->write("light:falsee");
+    }
+}
+
+void Widget::uploadSensorData()
+{
+    // 添加时间校正（示例：假设设备时区为UTC+8）
+    QDateTime currentLocalTime = QDateTime::currentDateTime();
+    QString formattedTime = currentLocalTime.toString("yyyy-MM-dd HH:mm:ss");
+    // 构建传感器数据
+    QJsonObject data;
+    data["temperature"] = ui->label_4->text().toInt();
+    data["humidity"] = ui->label_14->text().left(ui->label_14->text().indexOf("%")).toInt();
+    if(ui->label_38->text() == "有人")
+    {
+        data["presence"] = 1;
+    }
+    else
+    {
+        data["presence"] = 0;
+    }
+    data["movement"] = ui->label_19->text().toInt();
+    data["breathing"] = ui->label_20->text().toInt();
+    data["heart_rate"] = ui->label_32->text().toInt();
+    data["smoke_level"] = ui->label_23->text();
+    data["humidifier_status"] = ui->humidifierstatus->text(); // 当前状态（可扩展为动态获取）
+    data["light_status"] = ui->lightStatus->text();
+    //data["timestamp"] = formattedTime; // 强制使用正确时间
+    // 在 uploadSensorData 函数中添加调试输出
+    qDebug() << "上传时间戳:" << formattedTime << endl; // 验证时间格式
+
+    // 发送 POST 请求
+    QNetworkRequest request;
+    request.setUrl(QUrl("http://47.109.75.129:3000/api/sensor/data"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+
+    QNetworkReply *reply = networkManager->post(request, QJsonDocument(data).toJson());
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        handleUploadFinished(reply);
+    });
+}
+
+void Widget::pollControlCommands()
+{
+    // 发起轮询请求
+    QNetworkRequest request;
+    request.setUrl(QUrl("http://47.109.75.129:3000/api/control/poll"));
+
+    QNetworkReply *reply = networkManager->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        handlePollFinished(reply);
+    });
+}
+
+void Widget::handleUploadFinished(QNetworkReply *reply)
+{
+    if (reply->error() == QNetworkReply::NoError) {
+        qDebug() << "sensor data update succ";
+    } else {
+        qDebug() << "upload fail:" << reply->errorString();
+    }
+    reply->deleteLater();
+}
+
+void Widget::handlePollFinished(QNetworkReply *reply)
+{
+    if (reply->error() == QNetworkReply::NoError) {
+        QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+        if (!doc.isNull() && doc.isObject()) {
+            QJsonObject command = doc.object();
+            QString device = command["device"].toString();
+            QString action = command["action"].toString();
+            int commandId = command["id"].toInt();
+            qDebug() << "get commad - device:" << device << "action:" << action;
+
+            // ✅ 执行指令并更新本地状态
+            if (device == "humidifier") {
+                setHumidifier(action == "on");
+                uploadSensorData();
+            } else if (device == "light") {
+                setLight(action == "on");
+                uploadSensorData();
+            }
+
+            // ✅ 标记指令为已处理
+            QNetworkRequest markRequest;
+            markRequest.setUrl(QUrl(QString("http://47.109.75.129:3000/api/control/%1").arg(commandId)));
+            markRequest.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+            networkManager->put(markRequest, QByteArray());
+        }
+    }
+    reply->deleteLater();
+}
+
+void Widget::sendManualAlarm(const QString &message)
+{
+    QUrl url("http://47.109.75.129:3000/trigger-alarm");
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader,
+                     "application/json");
+
+    QJsonObject json;
+    json["message"] = message;
+    QJsonDocument doc(json);
+
+    // 发送POST请求
+    QNetworkReply *reply = networkManager->post(request, doc.toJson());
+    connect(reply, &QNetworkReply::finished, [this, reply]() {
+        handleAlarmResponse(reply); // 自定义带参数的槽
+    });
+
+    connect(reply, &QNetworkReply::sslErrors, [this, reply](const QList<QSslError> &errors) {
+        handleAlarmError(reply, errors); // 自定义带参数的槽
+    });
+}
+
+void Widget::handleAlarmError(QNetworkReply* reply, const QList<QSslError> &errors)
+{
+    Q_UNUSED(errors);
+    qDebug() << "net error" << endl;
+    emit alarmSentFailed("erorr connect net");
+    QMessageBox::warning(this, "net error", "can not connect server");
+    reply->deleteLater();
+}
+
+void Widget::handleAlarmResponse(QNetworkReply *reply)
+{
+    if (reply->error() == QNetworkReply::NoError) {
+            qDebug() << "ergency send succ";
+            emit alarmSentSuccess();
+            //QMessageBox::information(this, "成功", "报警已发送");
+        } else {
+            qDebug() << "ergency send fail:" << reply->errorString();
+            emit alarmSentFailed(reply->errorString());
+            //QMessageBox::critical(this, "错误",
+                                 //"发送报警失败: " + reply->errorString());
+        }
+        reply->deleteLater();
+}
+
+void Widget::setHumidifier(bool on)
+{
+    qDebug() << "humdifer status update:" << (on ? "开启" : "关闭");
+    // TODO: 这里添加实际硬件控制逻辑
+    ui->pushButton_3->animateClick();
+}
+
+void Widget::setLight(bool on)
+{
+    qDebug() << "light status update:" << (on ? "开启" : "关闭");
+    // TODO: 这里添加实际硬件控制逻辑
+    ui->pushButton_13->animateClick();
+}
+
+void Widget::on_pushButton_15_clicked()
+{
+    qDebug() << "alarm send" << endl;
+    sendManualAlarm("患者发出报警信息");
 }

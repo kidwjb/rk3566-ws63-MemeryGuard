@@ -13,6 +13,8 @@
 #include <QSqlDatabase>
 #include <QMediaPlayer> //播放器
 #include <QVideoWidget> //视频显示窗口
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include "gpio.h"
 #include "palyer.h"
 
@@ -44,8 +46,12 @@ public:
     // 获取某一行中有效数据的数量（非空字符串）
     int countValidDataInRow(int row) const;
 
+    void updateDeviceStatus(const QString& field, const QString& value);
+
 signals:
     void newDataAvailable(); // 当有新数据时触发的信号
+    void alarmSentSuccess();
+    void alarmSentFailed(const QString &error);
 
 private slots:
     //自定义一个槽函数
@@ -94,6 +100,18 @@ private slots:
 
     void on_nextPage_clicked();
 
+    void on_pushButton_13_clicked();
+
+    void uploadSensorData();
+    void pollControlCommands();
+    void handleUploadFinished(QNetworkReply *reply);
+    void handlePollFinished(QNetworkReply *reply);
+    void sendManualAlarm(const QString &message = "检测到紧急情况");
+    void handleAlarmError(QNetworkReply* reply, const QList<QSslError> &errors);
+    void handleAlarmResponse(QNetworkReply *reply);
+
+    void on_pushButton_15_clicked();
+
 private:
     Ui::Widget *ui;
     QFile file;
@@ -124,6 +142,14 @@ private:
     QProcess *audioProcess;
     QString videoFile = "./videos/video.ts";
     QString audioFile = "./videos/audio.wav";
+
+    QNetworkAccessManager *networkManager;
+    QTimer *uploadTimer;
+    QTimer *pollTimer;
+
+    // 控制指令执行
+    void setHumidifier(bool on);
+    void setLight(bool on);
 
 };
 

@@ -6,18 +6,18 @@
 Gpio::Gpio()
 {
     qDebug() << "gpio gouzao func" << endl;
-    GpioConfig(15,"in");
-    GpioConfig(104,"in");
-    GpioConfig(114,"in");
+    GpioConfig(115,"in");
+    GpioConfig(107,"in");
+    GpioConfig(108,"in");
 }
 
 Gpio::~Gpio()
 {
 
     qDebug() << "gpio xigou func" << endl;
-    GpioDeconfig(15);
-    GpioDeconfig(104);
-    GpioDeconfig(114);
+    GpioDeconfig(115);
+    GpioDeconfig(107);
+    GpioDeconfig(108);
 
 }
 

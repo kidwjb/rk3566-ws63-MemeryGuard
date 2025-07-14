@@ -1,0 +1,14 @@
+{
+  "name": "memory-game-api",
+  "version": "1.0.0",
+  "main": "server.js",
+  "dependencies": {
+    "body-parser": "^2.2.0",
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.13",
+    "express": "^4.21.2",
+    "multer": "^2.0.1",
+    "sqlite3": "^5.1.6",
+    "ws": "^8.18.3"
+  }
+}

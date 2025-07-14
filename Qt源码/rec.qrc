@@ -56,5 +56,7 @@
         <file>icons/check.png</file>
         <file>icons/i-huimfilter.png</file>
         <file>icons/video.png</file>
+        <file>icons/light.png</file>
+        <file>icons/ergency.png</file>
     </qresource>
 </RCC>
