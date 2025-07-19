@@ -267,6 +267,15 @@ app.delete('/questions/:id', (req, res) => {
 });
 
 // 配置 Multer 存储路径为宝塔的 videos 目录
+function sanitizeFilename(filename) {
+  if (!filename) return null;
+  // 替换非法字符
+  let safeName = filename.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_');
+  // 防止路径遍历攻击
+  safeName = safeName.replace(/\.\.\//g, '_');
+  return safeName;
+}
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     const uploadDir = '/www/wwwroot/html_test/videos';
@@ -277,8 +286,14 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname);
-    // 固定前缀 + 时间戳
-    const filename = `webVideo-${Date.now()}${ext}`;
+    // 从查询参数中获取自定义文件名（可选）
+    let customFilename = req.query.filename;
+    if (!customFilename) {
+      customFilename = `webVideo-${Date.now()}`;
+    } else {
+      customFilename = sanitizeFilename(customFilename);
+    }
+    const filename = `${customFilename}${ext}`;
     cb(null, filename);
   }
 });
@@ -288,8 +303,10 @@ const upload = multer({
   storage,
   limits: { fileSize: 200 * 1024 * 1024 }, // 200MB
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
-    if (allowedTypes.includes(file.mimetype)) {
+    const allowedExtensions = ['.mp4', '.mov', '.avi'];
+    const ext = path.extname(file.originalname).toLowerCase();
+  
+    if (allowedExtensions.includes(ext)) {
       cb(null, true);
     } else {
       cb(new Error('仅支持 MP4、MOV、AVI 格式的视频文件'));
@@ -331,6 +348,51 @@ function generateThumbnail(filePath, thumbPath) {
   });
 }
 
+//获取视频时长
+function getVideoDuration(filePath) {
+  return new Promise((resolve, reject) => {
+    const ffprobe = spawn('ffprobe', [
+      '-v', 'error',
+      '-show_entries', 'format=duration',
+      '-of', 'csv=p=0', // 仅输出纯数字
+      filePath
+    ]);
+
+    let duration = '';
+
+    ffprobe.stdout.on('data', (data) => {
+      const output = data.toString().trim();
+      const match = output.match(/(\d+\.?\d*)/); // 提取数字部分
+      if (match && match[1]) {
+        duration = match[1]; // 仅保留数字
+      }
+    });
+
+    ffprobe.on('close', (code) => {
+      if (code === 0 && duration) {
+        const seconds = parseFloat(duration);
+        if (isNaN(seconds)) {
+          console.error('解析视频时长失败：非数字输入', duration);
+          reject(new Error('解析视频时长失败：无效的数值'));
+          return;
+        }
+
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const secs = Math.floor(seconds % 60);
+        const formattedDuration = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        resolve(formattedDuration);
+      } else {
+        reject(new Error('获取视频时长失败'));
+      }
+    });
+
+    ffprobe.stderr.on('data', (data) => {
+      console.error(`ffprobe stderr: ${data}`);
+    });
+  });
+}
+
 // 获取视频列表
 app.get('/videos', async (req, res) => {
   const videoDir = '/www/wwwroot/html_test/videos';
@@ -356,10 +418,19 @@ app.get('/videos', async (req, res) => {
         }
       }
 
+      // 获取视频时长
+      let duration = '00:00:00';
+      try {
+        duration = await getVideoDuration(filePath);
+      } catch (err) {
+        console.error(`获取时长失败: ${file}`, err);
+      }
+
       videos.push({
         filename: file,
         url: `http://47.109.75.129/videos/${file}`,
-        thumbnail: `http://47.109.75.129/thumbnails/${thumbName}`
+        thumbnail: `http://47.109.75.129/thumbnails/${thumbName}`,
+        duration: duration
       });
     }
 
@@ -367,6 +438,7 @@ app.get('/videos', async (req, res) => {
   });
 });
 
+//视频删除
 app.delete('/videos/:filename', (req, res) => {
   const filename = req.params.filename;
   const filePath = `/www/wwwroot/html_test/videos/${filename}`;
@@ -379,6 +451,46 @@ app.delete('/videos/:filename', (req, res) => {
     fs.unlink(thumbPath, () => {});
     
     res.json({ success: true });
+  });
+});
+
+//视频重命名
+function getBasename(filename) {
+  const extIndex = filename.lastIndexOf('.');
+  return extIndex > 0 ? filename.slice(0, extIndex) : filename;
+}
+// 重命名视频
+app.post('/rename', (req, res) => {
+  const oldName = req.body.oldName;
+  const newName = req.body.newName;
+  const videoDir = '/www/wwwroot/html_test/videos';
+  const thumbnailDir = '/www/wwwroot/html_test/thumbnails';
+
+  // 安全检查：防止路径遍历攻击
+  if (!oldName || !newName || oldName.includes('..') || newName.includes('..')) {
+    return res.status(400).json({ error: '非法文件名' });
+  }
+
+  const oldPath = path.join(videoDir, oldName);
+  const newPath = path.join(videoDir, newName);
+
+  fs.rename(oldPath, newPath, function (err) {
+    if (err) return res.status(500).json({ error: '重命名视频失败' });
+
+    // 重命名缩略图
+    const oldThumb = getBasename(oldName) + '.jpg';
+    const newThumb = getBasename(newName) + '.jpg';
+    const oldThumbPath = path.join(thumbnailDir, oldThumb);
+    const newThumbPath = path.join(thumbnailDir, newThumb);
+
+    fs.rename(oldThumbPath, newThumbPath, function (err) {
+      if (err && err.code !== 'ENOENT') {
+        console.error('重命名视频失败:', err); // 打印错误详情
+        console.warn('缩略图重命名失败:', err);
+      }
+
+      res.json({ success: true, message: '重命名成功' });
+    });
   });
 });
 

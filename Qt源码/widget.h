@@ -47,6 +47,7 @@ public:
     int countValidDataInRow(int row) const;
 
     void updateDeviceStatus(const QString& field, const QString& value);
+    void uploadVideo(const QString &filePath, const QString &serverIp = "47.109.75.129", int port = 3000);
 
 signals:
     void newDataAvailable(); // 当有新数据时触发的信号

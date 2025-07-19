@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QPropertyAnimation>
 #include <QKeyEvent>
 #include <QVBoxLayout>
@@ -13,6 +14,7 @@
 #include <QDialog>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QHttpMultiPart>
 #include "marqueewidget.h"
 #include <QThread>
 #include "game.h"
@@ -844,6 +846,7 @@ void Widget::mergeAudioVideo()
         m_stackedLayout->setCurrentIndex(0);
         this->resize(QSize(2256,1504));
         my_player->getFilesInDirectory("./videos");
+        uploadVideo(outputFile);
     }
     else {
         QMessageBox::critical(this, "错误", "合并失败，请检查 FFmpeg 日志");
@@ -920,7 +923,70 @@ void Widget::updateDeviceStatus(const QString &field, const QString &value)
                 qDebug() << "设备状态更新失败:" << reply->errorString();
             }
             reply->deleteLater();
-        });
+    });
+}
+
+void Widget::uploadVideo(const QString &filePath, const QString &serverIp, int port)
+{
+    // 1. 创建文件对象
+            QFile *file = new QFile(filePath);
+            if (!file->open(QIODevice::ReadOnly)) {
+                qDebug() << "无法打开文件:" << filePath;
+                delete file;
+                return;
+            }
+
+            // 2. 创建多部分表单数据
+            QHttpMultiPart *multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
+
+            // 3. 创建文件部分 (字段名必须与后端一致)
+            QHttpPart videoPart;
+            videoPart.setHeader(QNetworkRequest::ContentDispositionHeader,
+                               QVariant("form-data; name=\"video\"; filename=\"" + QFileInfo(filePath).fileName() + "\""));
+            videoPart.setBodyDevice(file);
+            file->setParent(multiPart); // 确保文件由 multiPart 管理
+
+            // 4. 添加文件部分到表单
+            multiPart->append(videoPart);
+
+            // 5. 创建请求
+            QUrl url(QString("http://%1:%2/upload").arg(serverIp).arg(port));
+            QNetworkRequest request(url);
+
+            // 6. 发送POST请求
+            QNetworkReply *reply = networkManager->post(request, multiPart);
+            multiPart->setParent(reply); // 由 reply 管理内存
+
+            // 7. 连接信号槽处理响应
+            connect(reply, &QNetworkReply::finished, this, [this, reply, file, multiPart]() {
+                if (reply->error() == QNetworkReply::NoError) {
+                    // 成功响应
+                    QByteArray response = reply->readAll();
+                    qDebug() << "上传成功，响应：" << response;
+
+                    // 解析 JSON 获取视频 URL（兼容 Qt 5.9 及更低版本）
+                    QJsonDocument doc = QJsonDocument::fromJson(response);
+                    if (!doc.isEmpty() && doc.isObject()) {
+                        QJsonObject obj = doc.object();
+                        if (obj.contains("videoUrl")) {
+                            QString videoUrl = obj["videoUrl"].toString();
+                            qDebug() << "video url:" << videoUrl;
+                        } else {
+                            qDebug() << "no video url in response";
+                        }
+                    } else {
+                        qDebug() << "analyse json fail";
+                    }
+                } else {
+                    // 错误处理
+                    qDebug() << "upload fail:" << reply->errorString();
+                }
+
+                // 清理资源
+                reply->deleteLater();
+                file->deleteLater();
+                multiPart->deleteLater();
+            });
 }
 
 
