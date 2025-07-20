@@ -110,23 +110,23 @@ app.get('/reminders', (req, res) => {
     const since = req.query.since;
     let sql = `SELECT id, content, triggerTime, repeat, isCompleted FROM Reminder`;
     let params = [];
-
     if (since) {
-        sql += ` WHERE triggerTime > ? ORDER BY triggerTime ASC`;
-        params = [since];
+        // 1. 强制解析为服务器时区（如北京时间）
+        const serverTime = new Date(since + ' UTC');
+        const serverSince = serverTime.toISOString().slice(0, 19).replace('T', ' ');
+        // 2. 使用 DATETIME() 函数确保时间比较正确
+        sql += ` WHERE DATETIME(triggerTime) > DATETIME(?) ORDER BY triggerTime ASC`;
+        params = [serverSince];
     } else {
         sql += ` ORDER BY triggerTime ASC`;
     }
-
     db.all(sql, params, (err, rows) => {
         if (err) return res.status(500).json({ error: err.message });
-
-        // 对所有 triggerTime 字段进行格式化
+        // 对所有 triggerTime 字段进行格式化（确保返回格式统一）
         const formattedRows = rows.map(row => ({
             ...row,
             triggerTime: formatTriggerTime(row.triggerTime)
         }));
-
         res.json(formattedRows);
     });
 });
