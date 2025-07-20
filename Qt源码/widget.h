@@ -17,6 +17,7 @@
 #include <QNetworkReply>
 #include "gpio.h"
 #include "palyer.h"
+#include "syncworker.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class Widget; }
@@ -151,6 +152,8 @@ private:
     // 控制指令执行
     void setHumidifier(bool on);
     void setLight(bool on);
+
+    SyncWorker *reminderSync;
 
 };
 

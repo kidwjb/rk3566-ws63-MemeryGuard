@@ -124,6 +124,8 @@ Widget::Widget(QWidget *parent)
     connect(pollTimer, &QTimer::timeout, this, &Widget::pollControlCommands);
     pollTimer->start(1000);
 
+    reminderSync = new SyncWorker(this);
+
     //阴影设置
     ui->frame->setGraphicsEffect(shadowBackSet());
     ui->frame_10->setGraphicsEffect(shadowBackSet());
@@ -401,6 +403,10 @@ void Widget::readData()
         {
             ui->pushButton_3->animateClick();
         }
+        if(data == "light")
+        {
+            ui->pushButton_13->animateClick();
+        }
     }
     else if(header == 'X')//语音控制
     {
@@ -456,6 +462,11 @@ void Widget::checkReminders()
                                 "WHERE triggerTime <= datetime('now', 'localtime')"
                                 "  AND isCompleted = 0"
                                 "  AND (repeat IS NULL OR repeat != 'completed');");
+
+    //同步云端数据库
+    reminderSync->startSync();
+    this->getTodoList();
+
     if(!query.exec(sqlSelect))
     {
         qDebug() << "checkReminders" << query.lastError();
@@ -1327,8 +1338,8 @@ void Widget::on_pushButton_13_clicked()
     if(ui->pushButton_13->isChecked())
     {
         ui->pushButton_13->setText("关闭");
-        ui->humidifierstatus->setText("开启");
-        ui->humidifierstatus->setStyleSheet("color: rgb(0, 255, 127);");
+        ui->lightStatus->setText("开启");
+        ui->lightStatus->setStyleSheet("color: rgb(0, 255, 127);");
         serialPort->write("light:true");
     }
     else

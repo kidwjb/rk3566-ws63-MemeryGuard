@@ -21,6 +21,8 @@ SOURCES += \
     main.cpp \
     marqueewidget.cpp \
     palyer.cpp \
+    questionsyncer.cpp \
+    syncworker.cpp \
     widget.cpp
 
 HEADERS += \
@@ -28,6 +30,8 @@ HEADERS += \
     gpio.h \
     marqueewidget.h \
     palyer.h \
+    questionsyncer.h \
+    syncworker.h \
     widget.h
 
 FORMS += \
