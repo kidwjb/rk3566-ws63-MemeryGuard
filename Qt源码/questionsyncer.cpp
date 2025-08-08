@@ -11,42 +11,11 @@
 
 QuestionSyncer::QuestionSyncer(QObject* parent)
     : QObject(parent) {
-    // 初始化数据库连接（根据你的实际路径修改）
-    db = QSqlDatabase::addDatabase("QSQLITE");
-    db.setDatabaseName("/root/database/memoryGame.db");
-
-    if (!db.open()) {
-        qCritical() << "can't open database:" << db.lastError().text();
-        return;
-    }
-
-    // 创建 Question 表（如果不存在）
-    QSqlQuery query(db);
-    bool ok = query.exec(R"(
-        CREATE TABLE IF NOT EXISTS Question (
-            id INTEGER PRIMARY KEY,
-            type TEXT NOT NULL,
-            content TEXT NOT NULL,
-            choiceA TEXT NOT NULL,
-            choiceB TEXT NOT NULL,
-            choiceC TEXT NOT NULL,
-            hint TEXT,
-            is_custom INTEGER DEFAULT 0,
-            dynamic_rule TEXT,
-            answer TEXT NOT NULL,
-            grade INTEGER DEFAULT 1
-        )
-    )");
-    if (!ok) {
-        qCritical() << "create table fail:" << query.lastError().text();
-    }
-
     // 连接定时器信号
     connect(&syncTimer, &QTimer::timeout, this, &QuestionSyncer::onSyncTimer);
 }
 
 QuestionSyncer::~QuestionSyncer() {
-    db.close();
 }
 
 void QuestionSyncer::startSyncQuestion(int intervalMinutes) {
@@ -56,7 +25,7 @@ void QuestionSyncer::startSyncQuestion(int intervalMinutes) {
 }
 
 qint64 QuestionSyncer::getLocalMaxQuestionId() {
-    QSqlQuery query(db);
+    QSqlQuery query;
     query.exec("SELECT MAX(id) FROM Question");
     if (query.next()) {
         return query.value(0).toLongLong();
@@ -99,7 +68,7 @@ void QuestionSyncer::onFetchFinished(QNetworkReply* reply) {
     QJsonArray dataArray = jsonDoc.array();
     qDebug() << "sync " << dataArray.size() << " data";
 
-    QSqlQuery query(db);
+    QSqlQuery query;
     query.prepare(R"(
         INSERT OR REPLACE INTO Question (
             id, type, content, choiceA, choiceB, choiceC, hint,

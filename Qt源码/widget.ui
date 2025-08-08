@@ -132,7 +132,7 @@
      </property>
      <layout class="QVBoxLayout" name="verticalLayout">
       <item>
-       <layout class="QHBoxLayout" name="horizontalLayout_14" stretch="3,1">
+       <layout class="QHBoxLayout" name="horizontalLayout_14" stretch="0,1">
         <item>
          <widget class="QCheckBox" name="reminder1">
           <property name="minimumSize">
@@ -707,7 +707,7 @@ color:rgb(255, 170, 0);
       <string notr="true">border-bottom: 3px solid transparent;</string>
      </property>
      <property name="text">
-      <string>123</string>
+      <string>2025-07-22</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignCenter</set>
@@ -793,7 +793,7 @@ color:rgb(255, 170, 0);
          </font>
         </property>
         <property name="text">
-         <string>温度：</string>
+         <string>25</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -844,7 +844,7 @@ color:rgb(255, 170, 0);
          </font>
         </property>
         <property name="text">
-         <string>湿度</string>
+         <string>87%</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>

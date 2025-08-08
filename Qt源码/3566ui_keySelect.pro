@@ -23,6 +23,7 @@ SOURCES += \
     palyer.cpp \
     questionsyncer.cpp \
     syncworker.cpp \
+    videodownloader.cpp \
     widget.cpp
 
 HEADERS += \
@@ -32,6 +33,7 @@ HEADERS += \
     palyer.h \
     questionsyncer.h \
     syncworker.h \
+    videodownloader.h \
     widget.h
 
 FORMS += \

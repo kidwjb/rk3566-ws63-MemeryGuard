@@ -18,6 +18,10 @@
 #include "marqueewidget.h"
 #include <QThread>
 #include "game.h"
+#include "questionsyncer.h"
+#include "videodownloader.h"
+
+#define ENABLE_GPIO_KEY 1
 
 game *gameUI = nullptr;
 
@@ -51,7 +55,7 @@ Widget::Widget(QWidget *parent)
     connect(my_player,&myPalyer::thumbnailGenerated,this,&Widget::updateVideoIcon);
     my_player->getFilesInDirectory("./videos");
 
-#if 1
+#if ENABLE_GPIO_KEY
     keyTimer = new QTimer(this);
     // 连接定时器超时信号到检测函数
     connect(keyTimer, &QTimer::timeout, this, &Widget::checkKeys);
@@ -71,7 +75,7 @@ Widget::Widget(QWidget *parent)
     //初始化备忘录定时器
     reminderTimer = new QTimer(this);
     connect(reminderTimer, &QTimer::timeout, this, &Widget::checkReminders);
-    reminderTimer->start(60 * 1000);  // 60秒间隔
+    reminderTimer->start(60 * 1000 * 10);  // 60秒间隔
 
     QFile file(":/ui.qss");//换为自己的路径
     //判断文件是否存在
@@ -125,6 +129,21 @@ Widget::Widget(QWidget *parent)
     pollTimer->start(1000);
 
     reminderSync = new SyncWorker(this);
+
+    //题目同步
+#if 1
+    QuestionSyncer syncer;
+    syncer.startSyncQuestion(10);
+#endif
+#if 0
+    //云端视频同步
+    VideoDownloader downloader;
+    downloader.fetchVideos();
+    downloader.start();
+#endif
+
+    QProcess *process = new QProcess(this);
+    process->start("./getNetVideos");
 
     //阴影设置
     ui->frame->setGraphicsEffect(shadowBackSet());
@@ -256,7 +275,11 @@ void Widget::readData()
     {
         quint8 value = static_cast<quint8>(data.at(1));
         //value = value * 2 / 3;
-        ui->label_19->setText(QString::number(value));
+        if(value >= 80)
+        {
+            sendManualAlarm("患者运动幅度过大，跌倒警告！");
+        }
+        ui->label_19->setText(QString::number(value));//体动特征
         value = static_cast<quint8>(data.at(4));
         //value = value * 2 / 3;
         ui->label_20->setText(QString::number(value));
@@ -303,12 +326,12 @@ void Widget::readData()
                     ui->IDCard_Text->setText("未携带");
                     serialPort->write("uncarried1");
                 }
-                QTimer::singleShot(1500, [this]() {
+                QTimer::singleShot(1000, [this]() {
                     if (this->carried[1] == 0) {
                         ui->Bottle_Text->setText("未携带");
                         serialPort->write("uncarried2");
                     }
-                    QTimer::singleShot(1500, [this]() {
+                    QTimer::singleShot(1000, [this]() {
                         if (this->carried[2] == 0) {
                             ui->Pocket_Text->setText("未携带");
                             serialPort->write("uncarried3");
@@ -318,12 +341,12 @@ void Widget::readData()
             };
 
             sendUncarried(); // 启动链式调用
+            QTimer::singleShot(10000, this, [this]() {
+                ui->IDCard_Text->setText("");
+                ui->Bottle_Text->setText("");
+                ui->Pocket_Text->setText("");
+            });
         }
-        QTimer::singleShot(5000, this, [this]() {
-            ui->IDCard_Text->setText("");
-            ui->Bottle_Text->setText("");
-            ui->Pocket_Text->setText("");
-        });
     }
     else if(header == 'Z')//界面切换
     {
@@ -771,7 +794,7 @@ void Widget::on_reminder6_clicked()
     }
 }
 
-#if 1
+#if ENABLE_GPIO_KEY
 void Widget::checkKeys()
 {
     QList<uint8_t> pinsToCheck = {115, 107, 108}; // 检测的按键引脚,分别对应GPIO0_B7,GPIO3_B0,GPIO3_C2
@@ -1038,7 +1061,7 @@ void Widget::on_pushButton_4_clicked()
     // 使用 QPointer 管理窗口指针，防止悬空
     QPointer<QDialog> videoDialog = new QDialog(this);
     videoDialog->setAttribute(Qt::WA_DeleteOnClose); // 窗口关闭时自动删除
-    videoDialog->resize(1600, 1000); // 设置默认大小
+    videoDialog->resize(1920, 1080); // 设置默认大小
 
     // 创建视频显示控件
     QVideoWidget *videoWidget = new QVideoWidget(videoDialog);
