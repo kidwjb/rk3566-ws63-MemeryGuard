@@ -20,6 +20,7 @@
 #include "pinctrl.h"
 #include "common_def.h"
 #include "gpio.h"
+#include "temp_mois.h"
 
 #define DELAY_1000MS 1000
 #define CYCLES 10
@@ -76,7 +77,7 @@ static uint8_t sle_uuid_base[] = {0x37, 0xBE, 0xA8, 0x80, 0xFC, 0x70, 0x11, 0xEA
                                   0xB7, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 gpio_level_t LED_state = 0;
-uint8_t LED_data[] = {0xAA, 0x11, 0x00, 0xFF};
+uint8_t LED_data[] = {0xAA, 0x11, 0x00, 0x00 ,0x00 ,0xFF};
 
 void LED_init(void)
 {
@@ -123,27 +124,29 @@ void time_convert(time_t *rawtime, uint8_t *send_time)
     *rawtime = (time_t)temp;
 }
 
-void LED_Control_report_task(void)
+//温湿度模块任务
+void SHT30_task(void)
 {
-    while (1) {
+    LED_init();
+    SHT30_init();
+    uint16_t tempParam = 0;
+    uint8_t temp = 0;
+    uint8_t humi = 0;
+    while (1)
+    {
         LED_data[INDEX2] = (uint8_t)uapi_gpio_get_output_val((GPIO_12));
-        sle_uuid_server_send_report_by_handle(LED_data, sizeof(LED_data));
-        osal_msleep(DELAY_2000MS);
+        tempParam = SHT30_Read_Humiture();
+        temp = tempParam >> 8;
+        humi = tempParam & 0xff;
+        LED_data[INDEX3] = temp;
+        LED_data[INDEX4] = humi;
+        osal_printk("[get data]: temp %d humi %d\r\n",temp,humi);
+        sle_uuid_server_send_report_by_handle(LED_data,sizeof(LED_data));
+        osal_msleep(2000);
     }
 }
 
-static void blinky_entry(void)
-{
-    osal_task *task_handle = NULL;
-    osal_kthread_lock();
-    task_handle =
-        osal_kthread_create((osal_kthread_handler)LED_Control_report_task, 0, "BlinkyTask", BLINKY_TASK_STACK_SIZE);
-    if (task_handle != NULL) {
-        osal_kthread_set_priority(task_handle, BLINKY_TASK_PRIO);
-        osal_kfree(task_handle);
-    }
-    osal_kthread_unlock();
-}
+
 
 static void sle_uuid_set_base(sle_uuid_t *out)
 {
@@ -402,8 +405,6 @@ static void sle_conn_register_cbks(void)
 /* 初始化uuid server */
 errcode_t sle_uuid_server_init(void)
 {
-    LED_init();
-    blinky_entry();
     enable_sle();
     sle_conn_register_cbks();
     sle_ssaps_register_cbks();
@@ -415,8 +416,10 @@ errcode_t sle_uuid_server_init(void)
 
 #define SLE_UUID_SERVER_TASK_PRIO 26
 #define SLE_UUID_SERVER_STACK_SIZE 0x2000
-#define GET_CURRENT_TIME_PIO 27
+#define GET_CURRENT_TIME_PIO 28
 #define GET_CURRENT_TIME_STACK_SIZE 0x1000
+#define SHT30_PIO 27
+#define SHT30_STACK_SIZE 0x1000
 
 static void sle_uuid_server_entry(void)
 {
@@ -435,6 +438,14 @@ static void sle_uuid_server_entry(void)
         osal_kthread_set_priority(task_handle, GET_CURRENT_TIME_PIO);
         osal_kfree(task_handle);
     }
+
+    task_handle =
+        osal_kthread_create((osal_kthread_handler)SHT30_task, 0, "get_time", SHT30_STACK_SIZE);
+    if (task_handle != NULL) {
+        osal_kthread_set_priority(task_handle, SHT30_PIO);
+        osal_kfree(task_handle);
+    }
+
     osal_kthread_unlock();
 }
 

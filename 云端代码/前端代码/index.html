@@ -649,6 +649,24 @@
                 transform: translateX(-50%) scale(1.02); 
             }
         }
+
+        .analyze-btn {
+            background: #fbbc05;
+            color: #333;
+            border: none;
+            font-size: 1rem;
+            padding: 0.8rem 1.2rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .analyze-btn:hover {
+            background: #e8aa00;
+            transform: translateY(-2px);
+        }
+
     </style>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Marked: Markdown 解析器 -->
@@ -1723,6 +1741,256 @@
             dialog.style.height = `${parseInt(height)}px`;
         }
     }
+
+    // 分析健康数据（默认分析24小时数据）
+    async function analyzeHealthData(range = '24h') {
+        try {
+            // 添加缓存破坏参数防止浏览器缓存
+            const cacheBuster = `&_=${Date.now()}`;
+            const response = await fetch(`http://${SERVER_IP}:3000/api/sensor/history?range=${range}${cacheBuster}`);
+            
+            if (!response.ok) {
+                throw new Error(`API请求失败: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            // 检查是否有足够的数据
+            if (data.length === 0) {
+                addMessage('系统', '没有足够的历史数据可供分析，请稍后再试');
+                return;
+            }
+            
+            // 计算统计数据
+            const stats = calculateHealthStats(data);
+            
+            // 生成分析请求文本
+            const analysisRequest = generateAnalysisRequest(stats, range);
+            
+            // 显示"分析中..."提示，而不是发送的文本内容
+            const loadingMessageId = addLoadingMessage();
+            
+            // 直接发送分析请求，不显示原始数据
+            sendAnalysisRequest(analysisRequest, loadingMessageId);
+            
+        } catch (error) {
+            console.error("健康数据分析失败:", error);
+            addMessage('系统', '健康数据分析失败: ' + error.message);
+        }
+    }
+
+    // 计算健康统计数据
+    function calculateHealthStats(data) {
+        const stats = {
+            temperature: { values: [], avg: 0, min: Infinity, max: -Infinity },
+            humidity: { values: [], avg: 0, min: Infinity, max: -Infinity },
+            smoke_level: { lowCount: 0, mediumCount: 0, highCount: 0 },
+            presence: { presentCount: 0, totalCount: data.length },
+            movement: { values: [], avg: 0, min: Infinity, max: -Infinity },
+            breathing: { values: [], avg: 0, min: Infinity, max: -Infinity },
+            heart_rate: { values: [], avg: 0, min: Infinity, max: -Infinity, highCount: 0 }
+        };
+        
+        // 遍历数据计算统计值
+        data.forEach(item => {
+            // 温度
+            stats.temperature.values.push(item.temperature);
+            stats.temperature.avg += item.temperature;
+            stats.temperature.min = Math.min(stats.temperature.min, item.temperature);
+            stats.temperature.max = Math.max(stats.temperature.max, item.temperature);
+            
+            // 湿度
+            stats.humidity.values.push(item.humidity);
+            stats.humidity.avg += item.humidity;
+            stats.humidity.min = Math.min(stats.humidity.min, item.humidity);
+            stats.humidity.max = Math.max(stats.humidity.max, item.humidity);
+            
+            // 烟雾浓度
+            if (item.smoke_level === '低') stats.smoke_level.lowCount++;
+            else if (item.smoke_level === '中') stats.smoke_level.mediumCount++;
+            else if (item.smoke_level === '高') stats.smoke_level.highCount++;
+            
+            // 人体存在
+            if (item.presence) stats.presence.presentCount++;
+            
+            // 体动特征
+            stats.movement.values.push(item.movement);
+            stats.movement.avg += item.movement;
+            stats.movement.min = Math.min(stats.movement.min, item.movement);
+            stats.movement.max = Math.max(stats.movement.max, item.movement);
+            
+            // 呼吸强度
+            stats.breathing.values.push(item.breathing);
+            stats.breathing.avg += item.breathing;
+            stats.breathing.min = Math.min(stats.breathing.min, item.breathing);
+            stats.breathing.max = Math.max(stats.breathing.max, item.breathing);
+            
+            // 心率
+            stats.heart_rate.values.push(item.heart_rate);
+            stats.heart_rate.avg += item.heart_rate;
+            stats.heart_rate.min = Math.min(stats.heart_rate.min, item.heart_rate);
+            stats.heart_rate.max = Math.max(stats.heart_rate.max, item.heart_rate);
+            if (item.heart_rate > 100) stats.heart_rate.highCount++;
+        });
+        
+        // 计算平均值
+        const count = data.length;
+        stats.temperature.avg /= count;
+        stats.humidity.avg /= count;
+        stats.movement.avg /= count;
+        stats.breathing.avg /= count;
+        stats.heart_rate.avg /= count;
+        
+        return stats;
+    }
+
+    // 生成AI分析请求文本
+    function generateAnalysisRequest(stats, range) {
+        // 将时间范围转换为中文描述
+        let rangeDesc = '';
+        switch(range) {
+            case '24h': rangeDesc = '过去24小时'; break;
+            case '7d': rangeDesc = '过去7天'; break;
+            case '30d': rangeDesc = '过去30天'; break;
+            default: rangeDesc = `过去${range}`;
+        }
+        
+        // 计算存在比例
+        const presencePercentage = (stats.presence.presentCount / stats.presence.totalCount * 100).toFixed(1);
+        
+        // 生成分析请求文本
+        let request = `# 老人健康数据分析请求（${rangeDesc}）\n\n`;
+        
+        // 环境数据
+        request += `## 1. 环境数据\n`;
+        request += `- **温度**：平均 ${stats.temperature.avg.toFixed(1)}°C，范围 ${stats.temperature.min.toFixed(1)}°C - ${stats.temperature.max.toFixed(1)}°C\n`;
+        request += `- **湿度**：平均 ${stats.humidity.avg.toFixed(1)}%，范围 ${stats.humidity.min.toFixed(1)}% - ${stats.humidity.max.toFixed(1)}%\n`;
+        
+        // 烟雾浓度
+        const totalSmoke = stats.smoke_level.lowCount + stats.smoke_level.mediumCount + stats.smoke_level.highCount;
+        const lowSmokePercent = totalSmoke > 0 ? (stats.smoke_level.lowCount / totalSmoke * 100).toFixed(1) : 0;
+        const mediumSmokePercent = totalSmoke > 0 ? (stats.smoke_level.mediumCount / totalSmoke * 100).toFixed(1) : 0;
+        const highSmokePercent = totalSmoke > 0 ? (stats.smoke_level.highCount / totalSmoke * 100).toFixed(1) : 0;
+        
+        request += `- **烟雾浓度**：低 (${lowSmokePercent}%)，中 (${mediumSmokePercent}%)，高 (${highSmokePercent}%)\n\n`;
+        
+        // 人体状态数据
+        request += `## 2. 人体状态数据\n`;
+        request += `- **人体存在**：检测到存在 ${stats.presence.presentCount} 次（${presencePercentage}% 时间）\n`;
+        request += `- **体动特征**：平均值 ${stats.movement.avg.toFixed(1)}，范围 ${stats.movement.min.toFixed(1)} - ${stats.movement.max.toFixed(1)}\n`;
+        request += `- **呼吸强度**：平均 ${stats.breathing.avg.toFixed(1)} 次/分，范围 ${stats.breathing.min.toFixed(1)} - ${stats.breathing.max.toFixed(1)} 次/分\n`;
+        request += `- **心率**：平均 ${stats.heart_rate.avg.toFixed(1)} BPM，范围 ${stats.heart_rate.min.toFixed(1)} - ${stats.heart_rate.max.toFixed(1)} BPM，有 ${stats.heart_rate.highCount} 次异常高于 100 BPM\n\n`;
+        
+        request += `## 3. 分析要求\n`;
+        request += `- 请分析老人的健康状况趋势\n`;
+        request += `- 指出可能的健康风险\n`;
+        request += `- 提供针对性的健康建议\n`;
+        request += `- 如有异常情况，请特别说明`;
+        
+        return request;
+    }
+
+    // 添加加载中消息
+    function addLoadingMessage() {
+        const chatbox = document.getElementById('aiChatbox');
+        const msg = document.createElement('div');
+        msg.className = 'message';
+        msg.id = 'loading-message';
+        
+        const aiAvatar = `
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="#1a73e8" style="margin-right: 8px; vertical-align: middle;">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-6h2v6zm1-8c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm7 8h-2V9h2v6z"/>
+        </svg>
+        `;
+        
+        msg.innerHTML = `
+            <div class="bot-message">
+                ${aiAvatar}
+                <div class="message-content">
+                    <span class="ai-name">小艺</span>
+                    <div class="markdown-content">正在分析老人健康数据，请稍候...</div>
+                </div>
+            </div>
+        `;
+        
+        chatbox.appendChild(msg);
+        chatbox.scrollTop = chatbox.scrollHeight;
+        
+        // 返回消息元素ID，用于后续更新
+        return msg.id;
+    }
+
+    // 发送分析请求（不显示原始数据）
+    async function sendAnalysisRequest(analysisRequest, loadingMessageId) {
+        try {
+            const API_BASE_URL = 'http://47.109.75.129:3000';
+            const response = await fetch(`${API_BASE_URL}/api/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: analysisRequest,
+                    sessionId: currentSessionId
+                })
+            });
+            
+            if (!response.ok) throw new Error('Network response was not ok');
+            
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let aiResponseElement = document.getElementById(loadingMessageId);
+            if (!aiResponseElement) {
+                // 如果加载消息已被移除（理论上不会发生），重新添加
+                aiResponseElement = document.createElement('div');
+                aiResponseElement.className = 'message';
+                aiResponseElement.id = 'loading-message';
+                aiChatbox.appendChild(aiResponseElement);
+            }
+            
+            // 更新消息内容区域
+            const contentDiv = aiResponseElement.querySelector('.markdown-content');
+            let accumulatedText = '';
+            let currentSessionIdFromStream = null;
+            
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                const chunk = decoder.decode(value, { stream: true });
+                const lines = chunk.split('\n');
+                for (const line of lines) {
+                    if (line.startsWith('data:')) {
+                        const dataStr = line.slice(5).trim();
+                        if (dataStr) {
+                            try {
+                                const parsed = JSON.parse(dataStr);
+                                const text = parsed.output?.text || '';
+                                currentSessionIdFromStream = parsed.output?.session_id || currentSessionIdFromStream;
+                                accumulatedText += text;
+                                
+                                // 更新"正在分析"消息为实际回复内容
+                                const dirtyHTML = marked.parse(accumulatedText);
+                                const cleanHTML = DOMPurify.sanitize(dirtyHTML);
+                                contentDiv.innerHTML = cleanHTML;
+                                aiChatbox.scrollTop = aiChatbox.scrollHeight;
+                            } catch (e) {
+                                console.error('JSON parse error:', e);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            currentSessionId = currentSessionIdFromStream;
+            
+        } catch (error) {
+            // 如果出错，更新"正在分析"消息为错误信息
+            const loadingMsg = document.getElementById(loadingMessageId);
+            if (loadingMsg) {
+                const contentDiv = loadingMsg.querySelector('.markdown-content');
+                contentDiv.innerHTML = `分析失败: ${error.message}`;
+            }
+        }
+    }
+
     </script>
 </body>
 <!-- AI悬浮按钮 -->
@@ -1742,6 +2010,7 @@
     <div class="input-area">
         <input type="text" id="aiInput" placeholder="输入消息..." onkeypress="handleKeyPress(event)">
         <button onclick="sendMessage()">发送</button>
+        <button onclick="analyzeHealthData('24h')" class="analyze-btn">分析健康数据</button>
     </div>
     <!-- 新增：拖拽调整手柄 -->
     <div class="resize-handle" id="resizeHandle"></div>

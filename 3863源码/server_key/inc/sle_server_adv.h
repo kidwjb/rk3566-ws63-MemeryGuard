@@ -12,8 +12,6 @@
 
 #ifndef SLE_SERVER_ADV_H
 #define SLE_SERVER_ADV_H
-
-
 /* 广播ID */
 #define SLE_ADV_HANDLE_DEFAULT 1
 

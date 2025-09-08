@@ -32,7 +32,6 @@
 /* 广播名称 */
 uint8_t sle_local_name[NAME_MAX_LENGTH] = {'s', 'l', 'e', '_', 's', 'e', 'r', 'v', 'e', 'r', '_', 'A', 'D', 'C'};
 
-
 static uint16_t sle_set_adv_local_name(uint8_t *adv_data, uint16_t max_len)
 {
     errno_t ret;
@@ -116,7 +115,7 @@ static int sle_set_default_announce_param(void)
     errno_t ret;
     uint8_t index;
     sle_announce_param_t param = {0};
-    unsigned char local_addr[SLE_ADDR_LEN] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x04};
+    unsigned char local_addr[SLE_ADDR_LEN] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x07};
     param.announce_mode = SLE_ANNOUNCE_MODE_CONNECTABLE_SCANABLE;
     param.announce_handle = SLE_ADV_HANDLE_DEFAULT;
     param.announce_gt_role = SLE_ANNOUNCE_ROLE_T_CAN_NEGO;

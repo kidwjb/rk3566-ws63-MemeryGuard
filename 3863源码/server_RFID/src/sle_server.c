@@ -33,9 +33,9 @@
 #define BT_INDEX_5 5
 #define BT_INDEX_0 0
 #define DELAY_5000MS 5000
-#define CONFIG_UART_TXD_PIN                8
-#define CONFIG_UART_RXD_PIN                7
-#define CONFIG_UART_BUS_ID                 2
+#define CONFIG_UART_TXD_PIN                15
+#define CONFIG_UART_RXD_PIN                16
+#define CONFIG_UART_BUS_ID                 1
 #define UART_BAUDRATE                      115200
 #define UART_DATA_8BITS                    3
 #define UART_STOP_BITS                     1
@@ -322,8 +322,8 @@ void uart_rx_cbk(const void *buffer, uint16_t length, bool error)
 
 static void My_uart_pin_init(void)
 {
-    uapi_pin_set_mode(CONFIG_UART_TXD_PIN,PIN_MODE_2);//引脚模式设置为1
-    uapi_pin_set_mode(CONFIG_UART_TXD_PIN,PIN_MODE_2);
+    uapi_pin_set_mode(CONFIG_UART_RXD_PIN,PIN_MODE_1);//引脚模式设置为1
+    uapi_pin_set_mode(CONFIG_UART_TXD_PIN,PIN_MODE_1);
 }
 
 static uart_buffer_config_t g_app_uart_buffer_config = {

@@ -16,20 +16,33 @@
 #include "sle_server_adv.h"
 #include "sle_server.h"
 #include "pinctrl.h"
+#include "gpio.h"
+#include "hal_gpio.h"
 #include "common_def.h"
 #include "tcxo.h"
+#include "watchdog.h"
 #include <time.h>
 #include <sys/time.h>
-#include <stdint.h>
 
 #define DELAY_1000MS 1000
 #define CYCLES 10
+#define BUTTON_TASK_STACK_SIZE 0x1000
+#define BUTTON_TASK_PRIO 25
 #define OCTET_BIT_LEN 8
 #define UUID_LEN_2 2
 #define BT_INDEX_4 4
 #define BT_INDEX_5 5
 #define BT_INDEX_0 0
 #define DELAY_5000MS 5000
+
+#define KEY_ENABLE 1
+
+#define VCC_PIN  GPIO_12
+#define GND_PIN  GPIO_11
+
+#define KEY1     GPIO_10
+#define KEY2     GPIO_09
+#define KEY3     GPIO_08
 
 #define encode2byte_little(_ptr, data)                     \
     do {                                                   \
@@ -72,49 +85,14 @@ uint16_t g_property_handle = 0;
 static uint8_t sle_uuid_base[] = {0x37, 0xBE, 0xA8, 0x80, 0xFC, 0x70, 0x11, 0xEA,
                                   0xB7, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-uint8_t send_data[17] = {0};
-// 定义种子（可由外部初始化）
-static uint32_t seed = 0xDEADBEEF;
-
-// XOR-shift 随机数生成器
-uint32_t xorshift32(void) {
-    seed ^= seed << 13;
-    seed ^= seed >> 17;
-    seed ^= seed << 5;
-    return seed;
-}
-
-// 生成 50~55 之间的整数随机数
-int32_t random_in_range_50_to_55(void) {
-    return 50 + (xorshift32() % 6);  // 6 = 55 - 50 + 1
-}
-
-void dataSend(void)
-{
-    while (1)
-    {
-        sle_uuid_server_send_report_by_handle(send_data,sizeof(send_data));
-        osal_msleep(2000);
-    }
-}
-
 void get_current_time(void)
 {
-    int32_t temp = 0;
     while (1) {
         struct timeval current_time;
         if (gettimeofday(&current_time, NULL) == -1) {
             osal_printk("gettimeofday FAIL\r\n");
         }
         time_t rawtime = current_time.tv_sec; // Get the time in seconds
-        send_data[1] = rawtime & (0x00000000FF000000);
-        send_data[2] = rawtime & (0x00000000FF000000 >> 8);
-        send_data[3] = rawtime & (0x00000000FF000000 >> 16);
-        send_data[4] = rawtime & (0x00000000FF000000 >> 24);
-        temp = random_in_range_50_to_55();
-        send_data[14] = temp >> 8;
-        send_data[15] = temp;
-
         // Convert to local time
         struct tm *local_time;
         local_time = localtime(&rawtime);
@@ -144,6 +122,83 @@ void time_convert(time_t *rawtime, uint8_t *send_time)
     *rawtime = (time_t)temp;
 }
 
+#if KEY_ENABLE
+static void gpio_callback_func(pin_t pin, uintptr_t param)
+{
+    UNUSED(param);
+    uint8_t sendData[4] = {0xAA,0x77,0x00,0xFF};
+    if(uapi_gpio_get_val(pin) == GPIO_LEVEL_LOW)
+    {
+        osal_msleep(30);
+        while(uapi_gpio_get_val(pin) == GPIO_LEVEL_LOW) ;
+        osal_msleep(30);
+        sendData[2] = pin;
+        printf("Button pressed. triger pin: %d\r\n",pin);
+        sle_uuid_server_send_report_by_handle(sendData,sizeof(sendData)); 
+    }
+}
+
+
+static void *button_task(const char *arg)
+{
+    unused(arg);
+    errcode_t ret = 0;
+    //设置模拟电源引脚
+    uapi_pin_set_mode(VCC_PIN, HAL_PIO_FUNC_GPIO);
+    uapi_gpio_set_dir(VCC_PIN, GPIO_DIRECTION_OUTPUT);
+    uapi_gpio_set_val(VCC_PIN, GPIO_LEVEL_HIGH);
+
+    uapi_pin_set_mode(GND_PIN, HAL_PIO_FUNC_GPIO);
+    uapi_gpio_set_dir(GND_PIN, GPIO_DIRECTION_OUTPUT);
+    uapi_gpio_set_val(GND_PIN, GPIO_LEVEL_LOW);
+
+    //设置按键引脚
+    uapi_pin_set_mode(KEY1, HAL_PIO_FUNC_GPIO);
+    uapi_gpio_set_dir(KEY1, GPIO_DIRECTION_INPUT);
+    ret = uapi_gpio_register_isr_func(KEY1, GPIO_INTERRUPT_LOW, gpio_callback_func);
+    if (ret != 0) {
+        uapi_gpio_unregister_isr_func(KEY1);
+    }
+    
+
+    uapi_pin_set_mode(KEY2, HAL_PIO_FUNC_GPIO);
+    uapi_gpio_set_dir(KEY2, GPIO_DIRECTION_INPUT);
+    ret = uapi_gpio_register_isr_func(KEY2, GPIO_INTERRUPT_LOW, gpio_callback_func);
+    if (ret != 0) {
+        uapi_gpio_unregister_isr_func(KEY2);
+    }
+    
+
+    uapi_pin_set_mode(KEY3, HAL_PIO_FUNC_GPIO);
+    uapi_gpio_set_dir(KEY3, GPIO_DIRECTION_INPUT);
+    ret = uapi_gpio_register_isr_func(KEY3, GPIO_INTERRUPT_LOW, gpio_callback_func);
+    if (ret != 0) {
+        uapi_gpio_unregister_isr_func(KEY3);
+    }
+    
+
+    while (1) {
+        uapi_watchdog_kick(); // 喂狗，防止程序出现异常系统挂死
+    }
+    return NULL;
+}
+/*
+static void button_entry(void)
+{
+    uint32_t ret;
+    osal_task *taskid;
+    // 创建任务调度
+    osal_kthread_lock();
+    // 创建任务1
+    taskid = osal_kthread_create((osal_kthread_handler)button_task, NULL, "led_task", BUTTON_TASK_STACK_SIZE);
+    ret = osal_kthread_set_priority(taskid, BUTTON_TASK_PRIO);
+    if (ret != OSAL_SUCCESS) {
+        printf("create task1 failed .\n");
+    }
+    osal_kthread_unlock();
+}
+*/
+#endif
 
 static void sle_uuid_set_base(sle_uuid_t *out)
 {
@@ -395,18 +450,6 @@ static void sle_conn_register_cbks(void)
 /* 初始化uuid server */
 errcode_t sle_uuid_server_init(void)
 {
-    uint8_t i = 0;
-    send_data[0] = 0xAA;
-    send_data[16] = 0x55;
-    send_data[11] = 0x01;
-    send_data[12] = 0x00;
-    send_data[13] = 0x02;
-    send_data[16] = 0x55;
-    unsigned char local_addr[SLE_ADDR_LEN] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x01};
-    for(i = 0;i < 6;i++)
-    {
-        send_data[5 + i] = local_addr[i];
-    }
     enable_sle();
     sle_conn_register_cbks();
     sle_ssaps_register_cbks();
@@ -416,12 +459,10 @@ errcode_t sle_uuid_server_init(void)
     return ERRCODE_SLE_SUCCESS;
 }
 
-#define SLE_UUID_SERVER_TASK_PRIO 26
+#define SLE_UUID_SERVER_TASK_PRIO 24
 #define SLE_UUID_SERVER_STACK_SIZE 0x2000
-#define GET_CURRENT_TIME_PIO 28
+#define GET_CURRENT_TIME_PIO 27
 #define GET_CURRENT_TIME_STACK_SIZE 0x1000
-#define DATA_SEND_PIO 27
-#define DATA_SEND_STACK_SIZE 0x1000
 
 static void sle_uuid_server_entry(void)
 {
@@ -441,10 +482,9 @@ static void sle_uuid_server_entry(void)
         osal_kfree(task_handle);
     }
 
-    task_handle =
-        osal_kthread_create((osal_kthread_handler)dataSend, 0, "dataSend", DATA_SEND_STACK_SIZE);
+    task_handle = osal_kthread_create((osal_kthread_handler)button_task, NULL, "button_task", BUTTON_TASK_STACK_SIZE);
     if (task_handle != NULL) {
-        osal_kthread_set_priority(task_handle, DATA_SEND_PIO);
+        osal_kthread_set_priority(task_handle, BUTTON_TASK_PRIO);
         osal_kfree(task_handle);
     }
     osal_kthread_unlock();

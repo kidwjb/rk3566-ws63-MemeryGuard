@@ -39,7 +39,7 @@
 #define DELAY_100MS 100
 #define DELAY_200MS 200
 #define DELAY_500MS 500
-#define DELAY_1MIN 1000 * 60
+#define DELAY_1MIN 1000 * 30
 #define UART_BAUDRATE                      115200
 #define UART_DATA_8BITS                    3
 #define UART_STOP_BITS                     1
@@ -156,7 +156,9 @@ void time_convert(time_t *rawtime, uint8_t *send_time)
 
 int sntp_task(void)
 {
-
+    wifi_connect();
+    osal_msleep(DELAY_200MS);
+    http_clienti_get();
     while (wifi_if_connect == 0) {
         osal_msleep(DELAY_100MS);
     }
@@ -276,6 +278,38 @@ void rk3566_rx_cbk(const void *buffer, uint16_t length, bool error)
         uint8_t i = 0;
         for (i = 0; i <= connect_num; i++) {
             if (remote_addr_key[i][INDEX0] == 0x03) {
+                osal_printk("find KEY-> uuid : %d  con_id : %d\r\n", remote_addr_key[i][INDEX0], remote_addr_key[i][INDEX1]);
+                param.data_len = len;
+                param.data = sendData;
+                ssapc_write_req(0, remote_addr_key[i][INDEX1], &param); /*0 :client id*/
+                break;
+            }
+        }
+    }
+    else if(osal_strstr((char *)data,"light") != NULL)
+    {
+        osal_printk("[light] get str : %s\r\n",data);
+        ssapc_write_param_t param = {0};
+        param.handle =
+            2; /*2:
+                必须是让句柄等于2才能够发送，这个是property的句柄值，但是这个程序不知为何无法正常接收到property句柄，所以直接赋值2*/
+        param.type = SSAP_PROPERTY_TYPE_VALUE;
+        uint8_t sendData[50];
+        uint8_t len = sizeof(sendData);
+        if(osal_strstr((char *)data,"true"))
+        {
+            osal_printk("rk3566 light TRUE !!! \r\n");
+            sprintf_s((char *)sendData, sizeof(sendData), "LED State: true");
+        }
+        else if(osal_strstr((char *)data,"false"))
+        {
+            osal_printk("rk3566 light FALSE !!! \r\n");
+            sprintf_s((char *)sendData, sizeof(sendData), "LED State: false");
+        }
+        
+        uint8_t i = 0;
+        for (i = 0; i <= connect_num; i++) {
+            if (remote_addr_key[i][INDEX0] == 0x06) {
                 osal_printk("find KEY-> uuid : %d  con_id : %d\r\n", remote_addr_key[i][INDEX0], remote_addr_key[i][INDEX1]);
                 param.data_len = len;
                 param.data = sendData;
@@ -568,9 +602,11 @@ void queue_notification_deal_task(void)
             osal_printk("con_id:%d queue deal :\r\n %02x\r\n", notify_data_get.connect_id, notify_data_get.data[INDEX1]);
             if(notify_data_get.data[INDEX0] == 0xAA)
             {
-                if (notify_data_get.data[INDEX1] == 0x11) { //LED
+                if (notify_data_get.data[INDEX1] == 0x11) { //LED（温湿度，加湿器）
                     revert = notify_data_get.data[INDEX2];
-                    //uapi_uart_write(RK3566_UART_BUS_ID,&revert,1,0);
+                    notify_data_get.data[INDEX2] = 'H';
+                    uint8_t *ptr = &(notify_data_get.data[INDEX2]);
+                    data_send(ptr,3);
                 } 
                 else if (notify_data_get.data[INDEX1] == 0x22) { //烟雾传感器
                     voltage = (notify_data_get.data[INDEX2] << 8) | notify_data_get.data[INDEX3];
@@ -598,12 +634,7 @@ void queue_notification_deal_task(void)
                     uint8_t *ptr = &(notify_data_get.data[INDEX1]);
                     data_send(ptr,6);    
                 }
-                else if (notify_data_get.data[INDEX1] == 0x66) { //rfid
-                    notify_data_get.data[INDEX1] = 'F';
-                    uint8_t *ptr = &(notify_data_get.data[INDEX1]);
-                    data_send(ptr,2);  
-                    osal_printk("[RFID] get label%d\r\n",notify_data_get.data[INDEX2]);  
-                }
+                
                 else if(notify_data_get.data[16] == 0x55) //rk3588
                 {
                     uint8_t i = 0;
@@ -632,6 +663,29 @@ void sle_notification_cbk(uint8_t client_id, uint16_t conn_id, ssapc_handle_valu
     unused(status);
     notify_data_put.connect_id = conn_id;
     memcpy_s(notify_data_put.data, sizeof(notify_data_put.data), data->data, data->data_len);
+    if(data->data[0] == 0xAA && data->data[1] == 0x77)
+    {
+        data->data[1] = 'I';
+        uint8_t *ptr = &(data->data[1]);
+        data_send(ptr,2);  
+        osal_printk("KEY %d pressed!\r\n",data->data[1]);
+        return ;  
+    }
+    else if (data->data[0] == 0xAA && data->data[1] == 0x66) 
+    { //rfid
+        data->data[INDEX1] = 'F';
+        uint8_t *ptr = &(data->data[INDEX1]);
+        if(data->data[INDEX2] == 0x04)
+        {
+            data->data[INDEX2] = 0x02;
+        }
+        else if(data->data[INDEX2] == 0x05)
+        {
+            data->data[INDEX2] = 0x03;
+        }
+        data_send(ptr,2);  
+        osal_printk("[RFID] get label%d\r\n",data->data[INDEX2]);  
+    }
     osMessageQueuePut(MsgQueue_ID, &notify_data_put, 0, 0); // 将数据入队
     memset(&notify_data_put,0,sizeof(notify_data_put));
 }
@@ -889,13 +943,13 @@ static void sle_uuid_client_entry(void)
         osal_kthread_set_priority(task_handle, MSGQUEUE_TASK_PRIO);
         osal_kfree(task_handle);
     }
-
+#if 0
     task_handle = osal_kthread_create((osal_kthread_handler)mqtt_task, 0, "mqtt", MQTT_TASK_STACK_SIZE);
     if (task_handle != NULL) {
         osal_kthread_set_priority(task_handle, MQTT_TASK_PRIO);
         osal_kfree(task_handle);
     }
-
+#endif
     task_handle = osal_kthread_create((osal_kthread_handler)sntp_task, 0, "sntp", SNTP_TASK_STACK_SIZE);
     if (task_handle != NULL) {
         osal_kthread_set_priority(task_handle, SNTP_TASK_PRIO);

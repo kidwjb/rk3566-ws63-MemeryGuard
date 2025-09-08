@@ -10,7 +10,7 @@
 #define HTTPC_DEMO_RECV_BUFSIZE 2048  
 #define SOCK_TARGET_PORT  80  
 #define SERVER_HOST   "t.weather.itboy.net"
-static const char *g_request = "GET /api/weather/city/101040100 HTTP/1.1\r\nHost: t.weather.itboy.net\r\nConnection: close\r\n\r\n"; 
+static const char *g_request = "GET /api/weather/city/101190101 HTTP/1.1\r\nHost: t.weather.itboy.net\r\nConnection: close\r\n\r\n"; 
 char response[HTTPC_DEMO_RECV_BUFSIZE];
 
 void data_send(uint8_t *data,uint32_t length)
